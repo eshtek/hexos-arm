@@ -25,10 +25,9 @@ from arm_contracts import JobFailedEvent, JobManualWaitRequiredEvent
 from arm_contracts.enums import SkipReason, TrackStatus
 
 import arm.config.config as cfg
-from arm.constants import SINGLE_TRACK_VIDEO_TYPES
 from arm.enums import RipMethod
 from arm.models import SystemDrives, Track
-from arm.models.track import pick_main_feature
+from arm.models.track import enable_tracks_for_main_feature
 from arm.models.job import JobState
 from arm.notifications import publish_event
 from arm.ripper import utils
@@ -708,23 +707,13 @@ def makemkv_mkv(job, rawpath):
     # Otherwise enable all tracks.  Skip if tracks were pre-scanned
     # (user may have already toggled enabled flags during review).
     if not pre_scanned:
-        is_single_track_type = getattr(job, 'video_type', None) in SINGLE_TRACK_VIDEO_TYPES
-        is_multi = getattr(job, 'multi_title', False)
         mainfeature = bool(int(getattr(job.config, 'MAINFEATURE', 0) or 0))
-        if mainfeature and is_single_track_type and not is_multi:
-            for t in job.tracks:
-                t.enabled = False
-            best = pick_main_feature(job.job_id)
-            if best:
-                best.enabled = True
-            db.session.commit()
+        best = enable_tracks_for_main_feature(job, mainfeature)
+        db.session.commit()
+        if best:
             logging.info("MAINFEATURE: auto-flagged best track (single-title movie): %s", best)
         else:
-            for t in job.tracks:
-                t.enabled = True
-            db.session.commit()
-            logging.info("Auto-enabled all tracks (MAINFEATURE=%s, single=%s, multi=%s)",
-                         mainfeature, is_single_track_type, is_multi)
+            logging.info("Auto-enabled all tracks (MAINFEATURE=%s)", mainfeature)
     else:
         logging.info("Preserving user track selections from review (pre-scanned)")
 
