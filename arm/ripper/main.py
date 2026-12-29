@@ -59,6 +59,7 @@ from arm.ripper._notify_helpers import (  # noqa E402
 )
 from arm.ripper.ARMInfo import ARMInfo  # noqa E402
 from arm.services import drives as drive_utils  # noqa E402
+from arm.services import sessions  # noqa E402
 
 # Initialise standalone database (no Flask)
 db.init_engine(cfg.get_db_uri())
@@ -142,8 +143,14 @@ def main():
     """main disc processing function"""
     global log_file
 
+    # The drive's session, if it has one. It can tell the title lookup which
+    # type to prefer, and it is applied once the disc type is known.
+    rip_session = sessions.session_for_job(job)
+    sessions.hint_video_type(job, rip_session)
+
     logging.info("Starting Disc identification")
     identify.identify(job)
+    sessions.apply_to_job(job, rip_session, utils.database_updater)
 
     # Re-initialize job log now that identification has resolved the label
     # (skip for music — already identified during setup, no label change)
@@ -438,6 +445,9 @@ def setup():
     config = Config(cfg.arm_config, job_id=job.job_id)  # noqa: F811
     # Check if the drive mode is set to manual, and load to the job config for later use
     logging.debug(f"drive_mode: {drive.drive_mode}")
+    # Remember the session the drive is set to now, so a change to the
+    # drive while this disc is ripping doesn't change this job.
+    job.session_id = getattr(drive, 'session_id', None)
     if drive.drive_mode == 'manual':
         job.manual_mode = True
         db.session.commit()

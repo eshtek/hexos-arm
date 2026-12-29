@@ -7,6 +7,7 @@ from .config import Config  # noqa F401
 from .expected_title import ExpectedTitle  # noqa F401
 from .job import Job, JobState  # noqa F401
 from .notifications import Notifications  # noqa F401
+from .rip_session import RipSession  # noqa F401
 from .system_drives import SystemDrives  # noqa F401
 from .system_info import SystemInfo  # noqa F401
 from .track import Track  # noqa F401

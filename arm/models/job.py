@@ -162,6 +162,8 @@ class Job(db.Model):
     disc_number = db.Column(db.Integer, nullable=True)
     disc_total = db.Column(db.Integer, nullable=True)
     tvdb_id = db.Column(db.Integer, nullable=True)
+    # The ripping session the drive was set to when this job started.
+    session_id = db.Column(db.Integer, nullable=True)
     guid = db.Column(db.String(36), nullable=False, unique=True, default=lambda: str(uuid.uuid4()))
     ejected = db.Column(db.Boolean)
     updated = db.Column(db.Boolean)

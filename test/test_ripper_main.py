@@ -255,6 +255,49 @@ class TestMainBranching:
         finally:
             main_mod.job = old_job
 
+    def test_the_drives_session_is_hinted_before_and_applied_after_identification(self):
+        """A disc image session turns the disc into a data disc once its type
+        is known, so it takes the data path and is never scanned for titles."""
+        import arm.ripper.main as main_mod
+
+        job = self._make_job('bluray')
+        session = unittest.mock.MagicMock()
+        order = []
+
+        def apply(applied_job, applied_session, _updater):
+            order.append("apply")
+            assert applied_job is job and applied_session is session
+            applied_job.disctype = "data"
+            return True
+
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('arm.ripper.main.sessions.session_for_job', return_value=session), \
+                 unittest.mock.patch('arm.ripper.main.sessions.hint_video_type',
+                                     side_effect=lambda *_: order.append("hint")), \
+                 unittest.mock.patch('arm.ripper.main.identify.identify',
+                                     side_effect=lambda *_: order.append("identify")), \
+                 unittest.mock.patch('arm.ripper.main.sessions.apply_to_job', side_effect=apply), \
+                 unittest.mock.patch('arm.ripper.main.logger.setup_job_log', return_value='test.log'), \
+                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.utils.notify_entry'), \
+                 unittest.mock.patch('arm.ripper.main.utils.check_for_wait'), \
+                 unittest.mock.patch('arm.ripper.main.log_arm_params'), \
+                 unittest.mock.patch('arm.ripper.main.check_fstab'), \
+                 unittest.mock.patch('arm.ripper.main.makemkv.prescan_track_info') as mock_prescan, \
+                 unittest.mock.patch('arm.ripper.main.arm_ripper.rip_visual_media') as mock_video, \
+                 unittest.mock.patch('arm.ripper.main.utils.rip_data', return_value=True) as mock_data, \
+                 unittest.mock.patch('arm.ripper.main.publish_event'), \
+                 unittest.mock.patch('arm.ripper.main.db'):
+                main_mod.main()
+            assert order == ["hint", "identify", "apply"]
+            mock_data.assert_called_once_with(job)
+            mock_prescan.assert_not_called()
+            mock_video.assert_not_called()
+        finally:
+            main_mod.job = old_job
+
     def test_unknown_disc_logs_critical(self):
         import arm.ripper.main as main_mod
 

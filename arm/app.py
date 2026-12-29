@@ -62,7 +62,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from arm.api.v1 import jobs, logs, metadata, notifications, settings, system, drives, files, setup, folder, iso, maintenance  # noqa: E402
+from arm.api.v1 import jobs, logs, metadata, notifications, settings, system, drives, files, setup, folder, iso, maintenance, sessions  # noqa: E402
 
 app.include_router(jobs.router)
 app.include_router(logs.router)
@@ -76,3 +76,4 @@ app.include_router(setup.router)
 app.include_router(folder.router)
 app.include_router(iso.router)
 app.include_router(maintenance.router)
+app.include_router(sessions.router)

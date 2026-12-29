@@ -34,6 +34,15 @@ def _drive_capabilities(d):
     return caps
 
 
+def _session_name(session_id):
+    """The name of the session a drive is set to, or None."""
+    if not session_id:
+        return None
+    from arm.models.rip_session import RipSession
+    session = RipSession.query.get(session_id)
+    return session.name if session else None
+
+
 def _drive_dict(d):
     """Serialize a SystemDrives record to a dict."""
     return {
@@ -49,6 +58,8 @@ def _drive_dict(d):
         "capabilities": _drive_capabilities(d),
         "uhd_capable": getattr(d, 'uhd_capable', False),
         "drive_mode": getattr(d, 'drive_mode', 'auto'),
+        "session_id": getattr(d, 'session_id', None),
+        "session_name": _session_name(getattr(d, 'session_id', None)),
         "rip_speed": getattr(d, 'rip_speed', None),
         "prescan_cache_mb": getattr(d, 'prescan_cache_mb', None),
         "prescan_timeout": getattr(d, 'prescan_timeout', None),
@@ -448,6 +459,20 @@ def update_drive(drive_id: int, body: dict):
             return JSONResponse({"success": False, "error": "drive_mode must be 'auto' or 'manual'"}, status_code=400)
         drive.drive_mode = mode
         updated['drive_mode'] = drive.drive_mode
+    if 'session_id' in body:
+        val = body['session_id']
+        if val is None:
+            drive.session_id = None
+        else:
+            # bool is an int in Python, and True must not select session 1
+            if isinstance(val, bool) or not isinstance(val, int):
+                return JSONResponse(
+                    {"success": False, "error": "session_id must be a session's id or null"}, status_code=400)
+            from arm.models.rip_session import RipSession
+            if RipSession.query.get(val) is None:
+                return JSONResponse({"success": False, "error": "Session not found"}, status_code=400)
+            drive.session_id = val
+        updated['session_id'] = drive.session_id
     if 'rip_speed' in body:
         val = body['rip_speed']
         if val is None:
