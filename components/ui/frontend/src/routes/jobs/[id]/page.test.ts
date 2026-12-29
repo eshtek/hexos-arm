@@ -7,13 +7,8 @@ import type { JobDetailSchema as JobDetail } from '$lib/types/api.gen';
 const mockGoto = vi.fn();
 vi.mock('$app/navigation', () => ({ goto: (...args: unknown[]) => mockGoto(...args) }));
 
-vi.mock('$app/stores', () => ({
-	page: {
-		subscribe: (fn: (val: { params: { id: '42' } }) => void) => {
-			fn({ params: { id: '42' } });
-			return () => {};
-		}
-	}
+vi.mock('$app/state', () => ({
+	page: { params: { id: '42' } }
 }));
 
 const baseJob: JobDetail = {

@@ -2,12 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderComponent, screen, cleanup } from '$lib/test-utils';
 import LogDetailPage from '../[filename]/+page.svelte';
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return {
-		page: readable({ params: { filename: 'job_001.log' } })
-	};
-});
+vi.mock('$app/state', () => ({
+	page: { params: { filename: 'job_001.log' } }
+}));
 
 vi.mock('$lib/api/logs', () => ({
 	fetchStructuredLogContent: vi.fn(() => Promise.resolve({ entries: [] }))

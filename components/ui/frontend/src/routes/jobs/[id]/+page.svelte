@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { fetchJob, fetchJobProgress, retranscodeJob, skipAndFinalize, forceComplete, fetchMusicDetail, toggleMultiTitle, updateTrack, fetchNamingPreview } from '$lib/api/jobs';
 	import type { NamingPreviewTrack, RipProgress } from '$lib/api/jobs';
@@ -260,7 +260,7 @@
 	}
 
 	async function loadJob() {
-		const id = Number($page.params.id);
+		const id = Number(page.params.id);
 		// Only flip into the loading state on the FIRST load. The 5s poll
 		// re-calls loadJob() and on a slow network that would unmount the
 		// rendered detail in favour of a skeleton, then remount when the
