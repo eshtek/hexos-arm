@@ -132,6 +132,9 @@ def test_a_server_database_from_before_sessions_is_upgraded_in_place(server, tmp
             conn.execute(text("DROP TABLE rip_session"))
             conn.execute(text("ALTER TABLE job DROP COLUMN session_id"))
             conn.execute(text("ALTER TABLE system_drives DROP COLUMN session_id"))
+            # Columns that later migrations add. The database above was built
+            # from today's models, so it already has them.
+            conn.execute(text("ALTER TABLE job DROP COLUMN disc_match"))
             conn.execute(text("UPDATE alembic_version SET version_num = 'x9y0z1a2b3'"))
             conn.execute(text(
                 "INSERT INTO job (job_id, title, status, guid) VALUES (7, 'kept', 'success', 'guid-7')"))
@@ -147,6 +150,7 @@ def test_a_server_database_from_before_sessions_is_upgraded_in_place(server, tmp
     assert _scalar(server, "SELECT COUNT(*) FROM rip_session") == len(DEFAULT_SESSIONS)
     assert _scalar(server, "SELECT title FROM job WHERE job_id = 7") == "kept"
     assert _scalar(server, "SELECT session_id FROM job WHERE job_id = 7") is None
+    assert _scalar(server, "SELECT disc_match FROM job WHERE job_id = 7") is None
     assert _scalar(server, "SELECT mount FROM system_drives WHERE drive_id = 3") == "/dev/sr0"
     assert _scalar(server, "SELECT session_id FROM system_drives WHERE drive_id = 3") is None
 
