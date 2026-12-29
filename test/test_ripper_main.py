@@ -280,7 +280,8 @@ class TestMainBranching:
                                      side_effect=lambda *_: order.append("identify")), \
                  unittest.mock.patch('arm.ripper.main.sessions.apply_to_job', side_effect=apply), \
                  unittest.mock.patch('arm.ripper.main.logger.setup_job_log', return_value='test.log'), \
-                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check',
+                                     side_effect=lambda *_: order.append("earlier rip")), \
                  unittest.mock.patch('arm.ripper.main.utils.notify_entry'), \
                  unittest.mock.patch('arm.ripper.main.utils.check_for_wait'), \
                  unittest.mock.patch('arm.ripper.main.log_arm_params'), \
@@ -291,7 +292,9 @@ class TestMainBranching:
                  unittest.mock.patch('arm.ripper.main.publish_event'), \
                  unittest.mock.patch('arm.ripper.main.db'):
                 main_mod.main()
-            assert order == ["hint", "identify", "apply"]
+            # An earlier rip of the same disc hands its type to the job. The
+            # session is applied after that, so the session's type stands.
+            assert order == ["hint", "identify", "earlier rip", "apply"]
             mock_data.assert_called_once_with(job)
             mock_prescan.assert_not_called()
             mock_video.assert_not_called()

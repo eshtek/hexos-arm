@@ -150,7 +150,6 @@ def main():
 
     logging.info("Starting Disc identification")
     identify.identify(job)
-    sessions.apply_to_job(job, rip_session, utils.database_updater)
 
     # Re-initialize job log now that identification has resolved the label
     # (skip for music — already identified during setup, no label change)
@@ -162,6 +161,10 @@ def main():
     # Check db for entries matching the crc and successful
     have_dupes = utils.job_dupe_check(job)
     logging.debug(f"Value of have_dupes: {have_dupes}")
+
+    # After the earlier-rip check: that check hands the earlier rip's type to
+    # this job, and the drive's session has the last word on the type.
+    sessions.apply_to_job(job, rip_session, utils.database_updater)
 
     utils.notify_entry(job)
 

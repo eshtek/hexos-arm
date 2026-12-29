@@ -1348,16 +1348,26 @@ def check_for_dupe_folder(have_dupes, hb_out_path, job):
 
 
 def _apply_previous_rip(result, job):
-    """Apply metadata from a previous successful rip to the current job."""
-    title = result['title'] if result['title'] else job.label
-    year = extract_year(result['year']) if result['year'] != "" else ""
-    poster_url = result['poster_url'] if result['poster_url'] != "" else None
-    hasnicetitle = (str(result['hasnicetitle']).lower() == 'true')
-    video_type = result['video_type'] if result['hasnicetitle'] != "" else "unknown"
-    database_updater({
-        "title": title, "year": year, "poster_url": poster_url,
-        "hasnicetitle": hasnicetitle, "video_type": video_type,
-    }, job)
+    """Apply metadata from a previous successful rip to the current job.
+
+    ``result`` is ``Job.get_d()`` turned to text. A field the earlier job
+    never had is missing (a poster address, when no poster was found), and
+    an empty one reads as the text "None".
+    """
+    def text(key):
+        value = result.get(key)
+        return "" if value in (None, "None") else str(value)
+
+    args = {
+        "title": text('title') or job.label,
+        "year": extract_year(text('year')) if text('year') else "",
+        "poster_url": text('poster_url') or None,
+        "hasnicetitle": text('hasnicetitle').lower() == 'true',
+    }
+    # An earlier rip that never learned its type says nothing about this one.
+    if text('video_type') not in ("", "unknown"):
+        args["video_type"] = text('video_type')
+    database_updater(args, job)
 
 
 def job_dupe_check(job):
