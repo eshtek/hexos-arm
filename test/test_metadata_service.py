@@ -506,6 +506,15 @@ class TestTmdbSearch:
 
 
 class TestTmdbFind:
+    def test_the_imdb_id_stays_inside_the_find_path(self):
+        from arm.services.metadata import _tmdb_find
+        ctx = _mock_httpx_responses([{"movie_results": [], "tv_results": []}])
+        with unittest.mock.patch('arm.services.metadata._http_client') as mock_client:
+            mock_client.return_value.__aenter__ = unittest.mock.AsyncMock(return_value=ctx)
+            mock_client.return_value.__aexit__ = unittest.mock.AsyncMock(return_value=False)
+            _run(_tmdb_find("../movie/1?x=y", "tmdb_key"))
+        assert ctx.get.call_args.args[0] == "https://api.themoviedb.org/3/find/..%2Fmovie%2F1%3Fx%3Dy"
+
     def test_movie_result(self):
         from arm.services.metadata import _tmdb_find
         resp = {

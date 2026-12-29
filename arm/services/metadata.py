@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+import urllib.parse
 from datetime import date, datetime
 from typing import Any, Optional
 
@@ -959,8 +960,11 @@ async def _tmdb_get_imdb(
 async def _tmdb_find(imdb_id: str, api_key: str) -> dict[str, Any] | None:
     """Lookup full details by IMDb ID via TMDb /find endpoint."""
     async with _http_client() as client:
+        # The id is typed into the dashboard. Quoted, it stays one segment of the
+        # /find/ path and cannot point the request at another TMDb endpoint.
+        find_id = urllib.parse.quote(str(imdb_id), safe="")
         resp = await client.get(
-            f"https://api.themoviedb.org/3/find/{imdb_id}",
+            f"https://api.themoviedb.org/3/find/{find_id}",
             params={"api_key": api_key, "external_source": "imdb_id"},
         )
         if resp.status_code in (401, 403):
