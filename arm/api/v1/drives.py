@@ -13,10 +13,11 @@ from fastapi.responses import JSONResponse
 
 from arm.database import db
 from arm.models.system_drives import SystemDrives
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["drives"])
+router = APIRouter(prefix="/api/v1", tags=["drives"], route_class=SessionCleanupRoute)
 
 
 def _drive_capabilities(d):

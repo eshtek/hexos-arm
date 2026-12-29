@@ -385,7 +385,7 @@ class TestDatabaseAdderSimplified:
 class TestProactiveRollback:
     """Test that rollback clears stale session state.
 
-    The per-endpoint session cleanup wrapper (arm.app._wrap_sync_endpoint)
+    The per-endpoint session cleanup wrapper (arm.api.session_cleanup.wrap_sync_endpoint)
     relies on this primitive: a poisoned session can be rescued by
     calling rollback() before the next operation.
     """

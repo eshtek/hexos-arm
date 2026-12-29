@@ -7,8 +7,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from arm.services import jobs as svc_jobs
 from arm.services import log_parser
 import arm.config.config as cfg
+from arm.api.session_cleanup import SessionCleanupRoute
 
-router = APIRouter(prefix="/api/v1", tags=["logs"])
+router = APIRouter(prefix="/api/v1", tags=["logs"], route_class=SessionCleanupRoute)
 
 
 _NOT_FOUND = "Log file not found"

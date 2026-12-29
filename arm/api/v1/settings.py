@@ -10,10 +10,11 @@ import arm.config.config as cfg
 from arm.models.config import hidden_attribs, HIDDEN_VALUE
 from arm.services import jobs as svc_jobs
 from arm.services.config import generate_comments, build_arm_cfg
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["settings"])
+router = APIRouter(prefix="/api/v1", tags=["settings"], route_class=SessionCleanupRoute)
 
 
 @router.get('/settings/notify-timeout')

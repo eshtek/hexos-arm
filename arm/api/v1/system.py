@@ -1,4 +1,5 @@
 """API v1 — System endpoints."""
+import logging
 import os
 import platform
 import subprocess
@@ -14,8 +15,11 @@ import arm.config.config as cfg
 from arm.database import db
 from arm.models.app_state import AppState
 from arm.services import jobs as svc_jobs
+from arm.api.session_cleanup import SessionCleanupRoute
 
-router = APIRouter(prefix="/api/v1", tags=["system"])
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/v1", tags=["system"], route_class=SessionCleanupRoute)
 
 
 def _detect_cpu() -> str:

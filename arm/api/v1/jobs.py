@@ -6,6 +6,7 @@ with asyncio.to_thread to avoid blocking the event loop.
 """
 import asyncio
 import json
+import logging
 import math
 import threading
 from datetime import datetime, timedelta
@@ -39,6 +40,7 @@ from arm.ripper.iso_ripper import rip_iso
 from arm.services import jobs as svc_jobs
 from arm.services import files as svc_files
 from arm.services import progress_reader
+from arm.api.session_cleanup import SessionCleanupRoute
 
 _JOB_NOT_FOUND = "Job not found"
 _NOT_WAITING = "Job is not in waiting state"
@@ -98,7 +100,7 @@ def _auto_flag_tracks(job, mainfeature: bool):
             t.enabled = True
     db.session.flush()
 
-router = APIRouter(prefix="/api/v1", tags=["jobs"])
+router = APIRouter(prefix="/api/v1", tags=["jobs"], route_class=SessionCleanupRoute)
 
 
 _ACTIVE_STATUSES = {
@@ -544,8 +546,8 @@ def _with_session_cleanup(fn, *args):
     """Run *fn* and ensure the executor thread's scoped session is released.
 
     asyncio.to_thread runs callables on executor threads whose scoped
-    sessions are NOT cleaned up by the per-endpoint wrapper installed in
-    arm.app._install_session_cleanup (that wrapper targets the sync handler
+    sessions are NOT cleaned up by the per-endpoint wrapper from
+    arm.api.session_cleanup (that wrapper targets the sync handler
     callable that FastAPI dispatches into the threadpool, not callables
     handed off to to_thread from inside an async handler). This wrapper
     prevents stale sessions from accumulating on reused executor threads.
@@ -1092,7 +1094,6 @@ def _parse_transcode_overrides(raw: str | None) -> dict | None:
     try:
         validated = TranscodeJobConfig.model_validate(data).model_dump()
     except ValidationError:
-        import logging
         logging.getLogger(__name__).warning(
             "transcode_overrides row failed contract validation; dropping"
         )
