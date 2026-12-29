@@ -1090,6 +1090,7 @@ def _run_with_timeout(cmd, select, timeout=300):
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
         timer = threading.Timer(timeout, proc.kill)
         timer.start()
+        read_to_the_end = False
         try:
             for line in proc.stdout:
                 line = line.rstrip(os.linesep)
@@ -1100,8 +1101,15 @@ def _run_with_timeout(cmd, select, timeout=300):
                     continue
                 if msg_type in select:
                     yield data
+            read_to_the_end = True
         finally:
             timer.cancel()
+            # Leaving early means the caller has what it needs, raised, or the
+            # job was stopped. Leaving the with-block waits for the process, and
+            # the timer that would have ended that wait is cancelled above, so
+            # MakeMKV is stopped here instead of being waited on with no limit.
+            if not read_to_the_end and proc.poll() is None:
+                proc.kill()
     if proc.returncode == -9:
         raise subprocess.TimeoutExpired(cmd, timeout)
     if proc.returncode:
@@ -1159,7 +1167,11 @@ def prescan_track_info(job, timeout=300, cache_mb=1, enum_timeout=60):
     """
     from arm.models.track import Track
     Track.query.filter_by(job_id=job.job_id).delete()
-    db.session.flush()
+    # Commit, don't flush. A flushed delete holds SQLite's write lock until
+    # the next commit, which here is minutes away at the end of the scan.
+    # Every other writer would fail with "database is locked" meanwhile:
+    # the API (abandoning this job, for one) and the other drives' jobs.
+    db.session.commit()
 
     # Resolve disc index for later rip phase (best-effort, non-critical)
     # Skip for folder + ISO imports - no physical drive to resolve, and

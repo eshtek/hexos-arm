@@ -50,6 +50,15 @@ class RipperException(Exception):
     pass
 
 
+class RipperStopped(BaseException):
+    """The ripper was told to stop: a job was abandoned, or the container is shutting down.
+
+    It is not an Exception on purpose. The ripper is full of handlers that
+    catch Exception to retry or to carry on past an optional step, and a
+    stop request must pass through all of them to the top-level handler.
+    """
+
+
 def _move_to_shared_storage(cfg, raw_basename, job=None):
     """Move raw directory from local scratch to shared storage if configured.
 
