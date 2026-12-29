@@ -111,9 +111,11 @@ _SEASON_SUFFIX_RE = re.compile(
     re.IGNORECASE,
 )
 
-# SEASON keyword: SEASON_1, SEASON 2, SEASON1, etc.
+# SEASON keyword: SEASON_1, SEASON 2, SEASON1, SEASON_ONE, SERIES_2, etc.
+# SERIES is what British discs call a season. It only counts with a number
+# after it, so "A Series of Unfortunate Events" is left alone.
 _SEASON_KEYWORD_RE = re.compile(
-    r'[\s_-]SEASON[\s_-]?(\d+)$',
+    r'[\s_-](?:SEASON|SERIES)[\s_-]?(\d+|' + '|'.join(_WORD_NUMBERS) + r')$',
     re.IGNORECASE,
 )
 
@@ -186,7 +188,8 @@ def _extract_season_suffix(s):
     """
     m = _SEASON_KEYWORD_RE.search(s)
     if m:
-        return s[:m.start()], int(m.group(1))
+        number = m.group(1).lower()
+        return s[:m.start()], _WORD_NUMBERS.get(number) or int(number)
     m = _SEASON_SUFFIX_RE.search(s)
     if m:
         return s[:m.start()], int(m.group(1))
@@ -358,6 +361,38 @@ def year_proximity(disc_year: str | None, result_year: str | None) -> float:
     return 0.0
 
 
+def years_newer_than_disc(disc_year: str | None, result_year: str | None) -> int | None:
+    """How many years after the disc was made the result came out. None when unknown."""
+    try:
+        return int(re.sub(r'\D.*', '', str(result_year))) - int(str(disc_year))
+    except (ValueError, TypeError):
+        return None
+
+
+def year_not_after_disc(disc_year: str | None, result_year: str | None) -> float:
+    """Score a result's year against the year the disc was made.
+
+    A Blu-ray gives the year it was authored, not the year of the film. A
+    1988 film can be on a 2021 disc, so an older result fits as well as one
+    from the same year. A result newer than the disc cannot be on it. One
+    year of slack covers a release dated just after the disc was authored.
+    """
+    newer = years_newer_than_disc(disc_year, result_year)
+    if newer is None:
+        return 0.5
+    if newer <= 0:
+        return 1.0
+    return 0.5 if newer == 1 else 0.0
+
+
+def _normal_type(value: str | None) -> str:
+    """'movie' or 'series' for a type or a type hint. '' for anything else."""
+    text = (value or '').lower()
+    if 'series' in text:
+        return 'series'
+    return 'movie' if text == 'movie' else ''
+
+
 def type_consistency(type_hint: str | None, result_type: str | None) -> float:
     """
     Score whether the result type matches the expected type.
@@ -386,6 +421,7 @@ def _score_one(
     result: dict,
     type_hint: str | None,
     min_confidence: float,
+    year_is_upper_bound: bool = False,
 ) -> MatchResult:
     """Score a single API result against the disc label."""
     result_title = result.get('Title', '')
@@ -400,11 +436,16 @@ def _score_one(
     api_norm = normalize_api_title(result_title)
 
     ts = title_similarity(label_norm, api_norm)
-    ys = year_proximity(disc_year, result_year)
     tc = type_consistency(type_hint, result_type)
+    if year_is_upper_bound:
+        ys = year_not_after_disc(disc_year, result_year)
+    else:
+        ys = year_proximity(disc_year, result_year)
 
-    # When no disc year is available, title drives the score
-    if disc_year:
+    # When no disc year is available, title drives the score. The same goes
+    # for a year that is only an upper bound: it can rule a result out, but
+    # it says nothing for the ones it lets through.
+    if disc_year and not year_is_upper_bound:
         composite = 0.70 * ts + 0.25 * ys + 0.05 * tc
     else:
         composite = 0.90 * ts + 0.05 * ys + 0.05 * tc
@@ -431,6 +472,7 @@ def score_results(
     *,
     type_hint: str | None = None,
     min_confidence: float = 0.6,
+    year_is_upper_bound: bool = False,
 ) -> MatchSelection:
     """
     Score all API search results against a disc label.
@@ -440,18 +482,37 @@ def score_results(
     :param results: List of OMDb/TMDb Search result dicts
     :param type_hint: "movie", "series", or None
     :param min_confidence: Minimum score to accept a match
+    :param year_is_upper_bound: ``year`` is when the disc was made, not when
+        the film came out. Results newer than the disc are left out.
     :return: MatchSelection with best result and all scored results
     """
     if not results:
         return MatchSelection(best=None, all_scored=[], hasnicetitle=False)
 
+    from arm.ripper.utils import extract_year
+    if year_is_upper_bound and year:
+        results = [r for r in results
+                   if (years_newer_than_disc(year, extract_year(r.get('Year', ''))) or 0) < 2]
+
+    # A movie or series hint is somebody's choice (the drive's session, the
+    # VIDEOTYPE setting) or a season marker in the label. Results of the
+    # other kind are only looked at when there is none of the right kind.
+    wanted = _normal_type(type_hint)
+    if wanted:
+        results = [r for r in results if _normal_type(r.get('Type')) == wanted] or results
+
     scored = [
-        _score_one(label, year, r, type_hint, min_confidence)
+        _score_one(label, year, r, type_hint, min_confidence, year_is_upper_bound)
         for r in results
     ]
 
-    # Sort by score descending
-    scored.sort(key=lambda m: m.score, reverse=True)
+    # Best score first. Results that score the same keep the better known one
+    # first: by popularity when the provider gives it, and in the provider's
+    # own order when it doesn't.
+    scored.sort(
+        key=lambda m: (round(m.score, 3), float((m.raw_result or {}).get('Popularity') or 0)),
+        reverse=True,
+    )
 
     best = scored[0] if scored and scored[0].confident else None
 
@@ -469,6 +530,7 @@ def match_disc(
     disc_year: str | None = None,
     type_hint: str | None = None,
     min_confidence: float = 0.6,
+    year_is_upper_bound: bool = False,
 ) -> MatchSelection:
     """
     Top-level convenience: parse label and score API results.
@@ -488,12 +550,17 @@ def match_disc(
             label_info=label_info,
         )
 
+    # "Season 1" in the label means a series, unless somebody chose a type.
+    if label_info.season_number is not None and not _normal_type(type_hint):
+        type_hint = 'series'
+
     selection = score_results(
         label_info.title,
         disc_year,
         search_results['Search'],
         type_hint=type_hint,
         min_confidence=min_confidence,
+        year_is_upper_bound=year_is_upper_bound,
     )
     selection.label_info = label_info
     return selection

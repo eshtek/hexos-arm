@@ -452,7 +452,7 @@ class TestTmdbSearch:
             "results": [{"id": 603, "title": "The Matrix", "release_date": "1999-03-31",
                          "poster_path": "/poster.jpg"}],
         }
-        ctx = _mock_httpx_responses([movie_resp])
+        ctx = _mock_httpx_responses([movie_resp, {"total_results": 0, "results": []}])
         with unittest.mock.patch('arm.services.metadata._http_client') as mock_client, \
              unittest.mock.patch('arm.services.metadata._tmdb_get_imdb', return_value="tt0133093"):
             mock_client.return_value.__aenter__ = unittest.mock.AsyncMock(return_value=ctx)
@@ -462,7 +462,7 @@ class TestTmdbSearch:
         assert result[0]["title"] == "The Matrix"
         assert result[0]["imdb_id"] == "tt0133093"
 
-    def test_no_movies_falls_back_to_tv(self):
+    def test_no_movies_still_finds_tv(self):
         from arm.services.metadata import _tmdb_search
         empty_movies = {"total_results": 0, "results": []}
         tv_resp = {

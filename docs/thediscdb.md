@@ -24,7 +24,15 @@ TVDB episode matching is skipped for a disc whose episodes TheDiscDB named. TVDB
 
 ## A disc TheDiscDB does not know
 
-The disc is identified the old way: from its label, with OMDb or TMDb. Nothing else changes. A network problem counts as not known and never fails a rip.
+The disc is identified from its label, with OMDb or TMDb. A network problem counts as not known and never fails a rip.
+
+The label search follows these rules:
+
+- Season and disc markers are taken off before the search. `FALLOUT_SEASON_ONE_DISC_1` is searched for as "fallout".
+- A season marker means a series. A drive's session (Movie, TV series) or the `VIDEOTYPE` setting outranks the marker. Results of the other kind are only used when there are none of the right kind.
+- The year on a Blu-ray is when the disc was made, not when the film came out. It is not sent with the search. A result newer than the disc is left out, and an older one fits as well as one from the same year.
+- TMDb is searched for movies and for series every time.
+- Two results that match the name equally well are settled by which is better known.
 
 You can add your disc to TheDiscDB at [thediscdb.com/contribute](https://thediscdb.com/contribute).
 

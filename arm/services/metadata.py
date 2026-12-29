@@ -7,6 +7,7 @@ of truth for all external metadata API calls. Reads keys from the in-memory
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import urllib.parse
@@ -667,45 +668,46 @@ async def _omdb_details(imdb_id: str, api_key: str) -> dict[str, Any] | None:
 # ---------------------------------------------------------------------------
 
 
+# How many results of a TMDb search are kept. Each one costs a request
+# for its IMDb id.
+TMDB_SEARCH_KEEP = 20
+_TMDB_IMDB_LOOKUPS_AT_ONCE = 8
+
+
 async def _tmdb_search(query: str, year: str | None, api_key: str) -> list[dict[str, Any]]:
-    results: list[dict[str, Any]] = []
+    """Search TMDb for movies and for series. The best known come first.
 
-    # Try movies first
-    params: dict[str, str] = {"api_key": api_key, "query": query}
-    if year:
-        params["year"] = year
+    Both are always searched. A search that stopped at the first movie
+    never found the series of the same name.
+    """
+    searches = (
+        ("movie", "https://api.themoviedb.org/3/search/movie", "year"),
+        ("series", "https://api.themoviedb.org/3/search/tv", "first_air_date_year"),
+    )
+    found: list[tuple[dict, str]] = []
     async with _http_client() as client:
-        resp = await client.get(
-            "https://api.themoviedb.org/3/search/movie", params=params
-        )
-        if resp.status_code in (401, 403):
-            raise MetadataConfigError(_TMDB_KEY_ERROR)
-        data = resp.json()
+        for media_type, url, year_param in searches:
+            params: dict[str, str] = {"api_key": api_key, "query": query}
+            if year:
+                params[year_param] = year
+            resp = await client.get(url, params=params)
+            if resp.status_code in (401, 403):
+                raise MetadataConfigError(_TMDB_KEY_ERROR)
+            data = resp.json()
+            if data.get("total_results", 0) > 0:
+                found.extend((item, media_type) for item in data.get("results") or [])
 
-    movie_count = data.get("total_results", 0)
-    if movie_count > 0:
-        for item in data["results"]:
-            results.append(await _tmdb_search_item_to_legacy_dict(item, "movie", api_key))
-        log.info("TMDb movie search for %r returned %d results", query, len(results))
-        return results
+    found.sort(key=lambda pair: float(pair[0].get("popularity") or 0), reverse=True)
+    found = found[:TMDB_SEARCH_KEEP]
 
-    # Fallback to TV
-    log.debug("TMDb movie search for %r returned 0 results, trying TV", query)
-    params_tv: dict[str, str] = {"api_key": api_key, "query": query}
-    if year:
-        params_tv["first_air_date_year"] = year
-    async with _http_client() as client:
-        resp = await client.get(
-            "https://api.themoviedb.org/3/search/tv", params=params_tv
-        )
-        if resp.status_code in (401, 403):
-            raise MetadataConfigError(_TMDB_KEY_ERROR)
-        data = resp.json()
+    slots = asyncio.Semaphore(_TMDB_IMDB_LOOKUPS_AT_ONCE)
 
-    if data.get("total_results", 0) > 0:
-        for item in data["results"]:
-            results.append(await _tmdb_search_item_to_legacy_dict(item, "series", api_key))
-    log.info("TMDb TV search for %r returned %d results", query, len(results))
+    async def convert(item, media_type):
+        async with slots:
+            return await _tmdb_search_item_to_legacy_dict(item, media_type, api_key)
+
+    results = list(await asyncio.gather(*(convert(item, media_type) for item, media_type in found)))
+    log.info("TMDb search for %r returned %d results", query, len(results))
     return results
 
 
@@ -728,6 +730,7 @@ async def _tmdb_search_item_to_legacy_dict(
         "media_type": media_type,
         "poster_url": _tmdb_poster_url(item.get("poster_path")),
         "runtime_seconds": parse_runtime(item.get("runtime")),
+        "popularity": item.get("popularity") or 0,
     }
 
 

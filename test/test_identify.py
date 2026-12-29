@@ -2007,7 +2007,7 @@ class TestSearchMetadata:
             _search_metadata(job)
             mock_ms.assert_called_once()
             args = mock_ms.call_args[0]
-            assert "Serial+Mom" in args[1]
+            assert "serial+mom" in args[1].lower()
 
     def test_falls_back_to_label(self):
         """Uses job.label when job.title is None."""
@@ -2024,7 +2024,7 @@ class TestSearchMetadata:
             _search_metadata(job)
             mock_ms.assert_called_once()
             args = mock_ms.call_args[0]
-            assert "THE+BABYSITTER" in args[1]
+            assert "the+babysitter" in args[1].lower()
 
     def test_skips_when_no_title_or_label(self):
         """Does nothing when both title and label are empty."""
@@ -2068,7 +2068,7 @@ class TestSearchMetadata:
              unittest.mock.patch('arm.ripper.identify.identify_loop'):
             _search_metadata(job)
             args = mock_ms.call_args[0]
-            assert "SERIAL+MOM" in args[1]
+            assert "serial+mom" in args[1].lower()
 
 
 class TestApplyLabelAsTitle:

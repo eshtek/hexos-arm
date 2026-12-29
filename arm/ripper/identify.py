@@ -272,6 +272,15 @@ def resolve_disc_label(job):
 
 # ── Phase 4: Metadata search ───────────────────────────────────────────
 
+def _year_is_when_the_disc_was_made(job) -> bool:
+    """Whether the job's year came from the disc's own files.
+
+    identify_bluray() takes the year from the date of bdmt_eng.xml. That is
+    when the disc was authored: 2021 for a 1988 film on a 2021 disc.
+    """
+    return job.disctype in ("bluray", "bluray4k")
+
+
 def _search_metadata(job):
     """Search OMDB/TMDB for disc metadata (Phase 4).
 
@@ -285,12 +294,19 @@ def _search_metadata(job):
         logging.info("No title or label available for metadata search")
         return
 
+    # Search for the name alone. "Fallout Season One Disc 1" finds nothing,
+    # and each word the retry loop drops costs another round of requests.
+    from arm.ripper.arm_matcher import parse_label
+    title = parse_label(title).title or title
     title = re.sub('[_ ]', "+", title.strip())
     # Strip 16x9 aspect ratio markers and SKU suffixes
     title = title.replace("16x9", "")
     title = re.sub(r"SKU\b", "", title)
 
     year = re.sub(r"\D", "", str(job.year)) if job.year else ""
+    if _year_is_when_the_disc_was_made(job):
+        # The search would only return titles released that year.
+        year = ""
 
     logging.debug(f"Searching metadata with title: {title} | Year: {year}")
 
@@ -655,6 +671,7 @@ def update_job(job, search_results):
         search_results,
         disc_year=disc_year,
         type_hint=type_hint,
+        year_is_upper_bound=_year_is_when_the_disc_was_made(job),
     )
 
     if not selection.hasnicetitle or selection.best is None:
@@ -745,6 +762,7 @@ def _to_matcher_format(normalized: list[dict]) -> list[dict]:
         results.append({
             "Title": item.get("title", ""),
             "Year": item.get("year", ""),
+            "Popularity": item.get("popularity") or 0,
             "Type": media_type,
             "imdbID": item.get("imdb_id", ""),
             "Poster": item.get("poster_url") or "N/A",
@@ -814,8 +832,9 @@ def identify_loop(job, response, title, year):
     if response is None:
         # try with year first
         response = try_with_year(job, response, title, year)
-        # try submitting without the year
-        response = try_without_year(job, response, title)
+        # try submitting without the year. With no year, that was the first search.
+        if year:
+            response = try_without_year(job, response, title)
 
         if response is None:
             while response is None and title.find("-") > 0:
