@@ -1,17 +1,18 @@
-[![CI](https://github.com/uprightbass360/automatic-ripping-machine-neu/actions/workflows/test.yml/badge.svg)](https://github.com/uprightbass360/automatic-ripping-machine-neu/actions/workflows/test.yml)
-[![codecov](https://codecov.io/gh/uprightbass360/automatic-ripping-machine-neu/graph/badge.svg)](https://codecov.io/gh/uprightbass360/automatic-ripping-machine-neu)
-[![GitHub release](https://img.shields.io/github/v/release/uprightbass360/automatic-ripping-machine-neu?include_prereleases)](https://github.com/uprightbass360/automatic-ripping-machine-neu/releases)
-[![Docker Image](https://img.shields.io/docker/v/uprightbass360/automatic-ripping-machine?label=docker)](https://hub.docker.com/r/uprightbass360/automatic-ripping-machine)
+[![Tests](https://github.com/eshtek/hexos-arm/actions/workflows/test.yml/badge.svg)](https://github.com/eshtek/hexos-arm/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> [!IMPORTANT]
-> **This repository will be archived soon.**
->
-> Development of the ARM (neu) ecosystem is moving to the upstream [Automatic Ripping Machine](https://github.com/automatic-ripping-machine/automatic-ripping-machine) project. Keep an eye on that repository in the very near future for what comes next.
->
-> Once archived, this repository stays available read-only, but it will no longer receive updates or accept new issues and pull requests. Thank you to everyone who used, tested, and contributed.
+# HexOS ARM
 
-# Automatic Ripping Machine (ARM) - Neu
+HexOS ARM is the Automatic Ripping Machine that HexOS ships. It carries on ARM (neu) by uprightbass360, which was archived on 2026-10-29, and keeps pace with the official [Automatic Ripping Machine](https://github.com/automatic-ripping-machine/automatic-ripping-machine).
+
+- The ripper is at the root of this repo. Merges from the official ARM land on the same paths.
+- The web UI is in `components/ui`, and the shared contracts package is in `components/contracts`. Both came from neu's separate repos with their history.
+- The images are `ghcr.io/eshtek/hexos-arm` (ripper), `ghcr.io/eshtek/hexos-arm-ui` (UI) and `ghcr.io/eshtek/hexos-arm-dependencies` (the base image with MakeMKV).
+- [UPSTREAM.md](UPSTREAM.md) says how the fork keeps up with the official ARM. [ROADMAP.md](ROADMAP.md) tracks the official v3 roadmap.
+
+The rest of this README is neu's, and it still describes the software.
+
+## ARM (neu)
 
 A fork of the [Automatic Ripping Machine](https://github.com/automatic-ripping-machine/automatic-ripping-machine) with many bug fixes, new features, and a companion service architecture for offloading GPU transcoding to a separate machine.
 

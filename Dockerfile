@@ -8,10 +8,10 @@
 # and only needs rebuilding when that version changes.
 ###########################################################
 
-ARG BASE_IMAGE=uprightbass360/arm-dependencies:latest
+ARG BASE_IMAGE=ghcr.io/eshtek/hexos-arm-dependencies:latest
 FROM ${BASE_IMAGE} AS base
 
-LABEL org.opencontainers.image.source=https://github.com/uprightbass360/automatic-ripping-machine-neu
+LABEL org.opencontainers.image.source=https://github.com/eshtek/hexos-arm
 LABEL org.opencontainers.image.license=MIT
 LABEL org.opencontainers.image.description='ARM (neu) — fully automated Blu-ray, DVD and audio disc ripping.'
 

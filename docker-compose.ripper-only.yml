@@ -23,7 +23,7 @@ services:
   # No transcoder: ARM_TRANSCODER_ENABLED=false forces empty TRANSCODER_URL
   # in arm.yaml and the ripper falls into the finalize_output path.
   arm-rippers:
-    image: uprightbass360/automatic-ripping-machine:${ARM_VERSION:-latest}
+    image: ghcr.io/eshtek/hexos-arm:${ARM_VERSION:-latest}
     container_name: arm-rippers
     restart: always
     privileged: true
@@ -67,7 +67,7 @@ services:
 
   # Replacement dashboard (SvelteKit + FastAPI)
   arm-ui:
-    image: uprightbass360/arm-ui:${UI_VERSION:-latest}
+    image: ghcr.io/eshtek/hexos-arm-ui:${UI_VERSION:-latest}
     container_name: arm-ui
     restart: unless-stopped
     ports:

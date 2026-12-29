@@ -85,7 +85,7 @@ RUN install_clean tzdata && \
 
 ARG VERSION
 ARG BUILD_DATE
-LABEL org.opencontainers.image.source=https://github.com/uprightbass360/automatic-ripping-machine-neu
+LABEL org.opencontainers.image.source=https://github.com/eshtek/hexos-arm
 LABEL org.opencontainers.image.description="ARM (neu) base dependencies"
 LABEL org.opencontainers.image.license=MIT
 LABEL org.opencontainers.image.version=$VERSION

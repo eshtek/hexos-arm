@@ -1,0 +1,104 @@
+name: Upstream sync
+
+# Keeps HexOS ARM in step with the official ARM's main branch. Each Monday this merges
+# upstream main into a branch and opens a PR. When the merge conflicts, it opens or updates
+# one issue that lists the upstream commits and the files that need porting by hand.
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-sync
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+env:
+  UPSTREAM: https://github.com/automatic-ripping-machine/automatic-ripping-machine
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream
+        id: fetch
+        run: |
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags upstream main
+          sha=$(git rev-parse upstream/main)
+          echo "short=${sha::7}" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "behind=false" >> "$GITHUB_OUTPUT"
+            echo "HexOS ARM already has upstream ${sha::7}."
+          else
+            echo "behind=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream
+        id: merge
+        if: steps.fetch.outputs.behind == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="upstream-sync/${{ steps.fetch.outputs.short }}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "state=open" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git checkout -b "$branch"
+          if git merge --no-ff --no-edit -m "Merge upstream ARM ${{ steps.fetch.outputs.short }}" upstream/main; then
+            echo "state=clean" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
+            git merge --abort
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a PR for a clean merge
+        if: steps.merge.outputs.state == 'clean'
+        run: |
+          git push origin "${{ steps.merge.outputs.branch }}"
+          {
+            echo "This merges upstream ARM main at ${{ steps.fetch.outputs.short }} into HexOS ARM."
+            echo
+            echo "Upstream commits in this merge:"
+            echo
+            git log --no-merges --format='- %h %s' HEAD^1..upstream/main | head -100
+            echo
+            echo "A PR opened by this workflow doesn't start the test workflow. Close and reopen it, or push to the branch, to run the tests."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "${{ steps.merge.outputs.branch }}" \
+            --title "Merge upstream ARM ${{ steps.fetch.outputs.short }}" --body-file "$RUNNER_TEMP/body.md"
+
+      - name: Open or update the porting issue for a conflicted merge
+        if: steps.merge.outputs.state == 'conflict'
+        run: |
+          title="Upstream ARM has changes that need porting"
+          {
+            echo "Upstream ARM main is at ${{ steps.fetch.outputs.short }}, and merging it into HexOS ARM conflicts."
+            echo
+            echo "Files that conflict:"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/conflicts.txt"
+            echo
+            echo "Upstream commits HexOS ARM doesn't have yet:"
+            echo
+            git log --no-merges --format='- %h %s' HEAD..upstream/main | head -150
+            echo
+            echo "Port them on a branch with \`git merge upstream/main\` and resolve each file against UPSTREAM.md."
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi

@@ -14,30 +14,78 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  ripper:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          submodules: recursive
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest test/ -v
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run tests with coverage
-        run: pytest test/ -v --cov=arm --cov-report=xml --cov-report=term-missing
-
-      - name: Upload coverage to Codecov
-        if: always()
-        uses: codecov/codecov-action@v6
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: components/contracts
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage.xml
-          fail_ci_if_error: false
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e . -r requirements-test.txt
+      - run: pytest -v
+
+  ui-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: components/ui
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-test.txt
+      - run: pytest tests/ -v
+
+  ui-frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: components/ui/frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: components/ui/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+
+  image-builds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the ripper image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          build-contexts: contracts=components/contracts
+          push: false
+          cache-from: type=gha,scope=ripper
+      - name: Build the UI image
+        uses: docker/build-push-action@v7
+        with:
+          context: components/ui
+          build-contexts: contracts=components/contracts
+          push: false
+          cache-from: type=gha,scope=ui

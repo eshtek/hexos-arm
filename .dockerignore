@@ -227,3 +227,6 @@ test/
 *.md
 !README.md
 Dockerfile
+
+# HexOS ARM: the UI is built from its own context
+components/ui
