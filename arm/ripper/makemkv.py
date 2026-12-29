@@ -28,6 +28,7 @@ import arm.config.config as cfg
 from arm.constants import SINGLE_TRACK_VIDEO_TYPES
 from arm.enums import RipMethod
 from arm.models import SystemDrives, Track
+from arm.models.track import pick_main_feature
 from arm.models.job import JobState
 from arm.notifications import publish_event
 from arm.ripper import utils
@@ -700,12 +701,7 @@ def makemkv_mkv(job, rawpath):
         if mainfeature and is_single_track_type and not is_multi:
             for t in job.tracks:
                 t.enabled = False
-            best = Track.query.filter_by(job_id=job.job_id).order_by(
-                Track.chapters.desc(),
-                Track.length.desc(),
-                Track.filesize.desc(),
-                Track.track_number.asc()
-            ).first()
+            best = pick_main_feature(job.job_id)
             if best:
                 best.enabled = True
             db.session.commit()

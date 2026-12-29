@@ -33,7 +33,7 @@ from arm.database import db
 from arm.enums import AudioFormat, RipMethod, SpeedProfile
 from arm_contracts.enums import Disctype
 from arm.models.job import Job, JobState
-from arm.models.track import Track
+from arm.models.track import Track, pick_main_feature
 from arm.models.notifications import Notifications
 from arm.ripper.folder_ripper import rip_folder
 from arm.ripper.iso_ripper import rip_iso
@@ -87,12 +87,7 @@ def _auto_flag_tracks(job, mainfeature: bool):
     if mainfeature and is_single and not is_multi:
         for t in job.tracks:
             t.enabled = False
-        best = Track.query.filter_by(job_id=job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc(),
-        ).first()
+        best = pick_main_feature(job.job_id)
         if best:
             best.enabled = True
     else:

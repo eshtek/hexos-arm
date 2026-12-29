@@ -859,14 +859,23 @@ def rip_data(job):
         try:
             shutil.move(incomplete_filename, full_final_file)
         except Exception as error:
-            logging.error(f"Unable to move '{incomplete_filename}' to '{final_path}' - Error: {error}")
+            # The image was read off the disc and is still in the raw folder.
+            # Deleting that folder now would throw away the only copy.
+            err = (f"Unable to move '{incomplete_filename}' to '{final_path}' - Error: {error}. "
+                   f"The ripped image is still at '{incomplete_filename}'")
+            logging.error(err)
+            database_updater({"status": JobState.FAILURE.value, "errors": err}, job)
+            return False
         logging.info("Data rip call successful")
         database_updater({'path': full_final_file}, job)
         success = True
     except subprocess.CalledProcessError as dd_error:
         err = f"Data rip failed with code: {dd_error.returncode}({dd_error.output})"
         logging.error(err)
-        os.unlink(incomplete_filename)
+        try:
+            os.unlink(incomplete_filename)
+        except FileNotFoundError:
+            pass
         args = {"status": JobState.FAILURE.value, "errors": err}
         database_updater(args, job)
     try:

@@ -124,13 +124,17 @@ def check_fstab():
     # todo: remove this from the ripper and add into the ARM UI with a warning
     """
     logging.info("Checking for fstab entry.")
-    with open('/etc/fstab', 'r') as fstab:
-        lines = fstab.readlines()
-        for line in lines:
-            # Now grabs the real uncommented fstab entry
-            if re.search("^" + job.devpath, line):
-                logging.info(f"fstab entry is: {line.rstrip()}")
-                return
+    try:
+        with open('/etc/fstab', 'r') as fstab:
+            lines = fstab.readlines()
+    except OSError as error:
+        logging.warning(f"Could not read /etc/fstab ({error}). Skipping fstab check.")
+        return
+    for line in lines:
+        # Now grabs the real uncommented fstab entry
+        if re.search("^" + re.escape(job.devpath), line):
+            logging.info(f"fstab entry is: {line.rstrip()}")
+            return
     logging.error("No fstab entry found.  ARM will likely fail.")
 
 
@@ -295,6 +299,10 @@ def main():
                 rip_duration_seconds=_rip_duration_seconds(job),
                 track_count=job.tracks.count(),
             ))
+            # rip_data only records failures. Without this a finished data disc
+            # kept its "ripping" status and was later swept up as a dead job.
+            job.status = JobState.SUCCESS.value
+            db.session.commit()
         else:
             logging.critical("Data rip failed.  See previous errors.  Exiting.")
 
@@ -501,7 +509,8 @@ if __name__ == "__main__":
             job.eject()  # each job stores its eject status, so it is safe to call.
             job.status = final_status
             job.stop_time = datetime.datetime.now()
-            job_length = job.stop_time - job.start_time if job.start_time else 0
+            # A job that failed before it got a start time has no length.
+            job_length = job.stop_time - job.start_time if job.start_time else datetime.timedelta()
             minutes, seconds = divmod(job_length.seconds + job_length.days * 86400, 60)
             hours, minutes = divmod(minutes, 60)
             job.job_length = f'{hours:d}:{minutes:02d}:{seconds:02d}'
