@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   ripper:
-    runs-on: ubuntu-latest
+    # The ripper image runs Ubuntu 22.04. The rsync on ubuntu-latest (26.04) prints no progress the
+    # helper's tests read, so these run on 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
