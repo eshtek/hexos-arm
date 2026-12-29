@@ -15,13 +15,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from arm.services import file_browser
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
 _ACCESS_DENIED = "Access denied"
 _PATH_NOT_FOUND = "Path not found"
 
-router = APIRouter(prefix="/api/v1", tags=["files"])
+router = APIRouter(prefix="/api/v1", tags=["files"], route_class=SessionCleanupRoute)
 
 
 class RenameRequest(BaseModel):

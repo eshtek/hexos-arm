@@ -7,7 +7,7 @@ cleanup ran on the wrong thread and never released the worker thread's
 connection).
 
 The new implementation wraps each sync endpoint so cleanup runs on the
-same thread that ran the handler. See arm/app.py:_install_session_cleanup.
+same thread that ran the handler. See arm/api/session_cleanup.py.
 """
 import threading
 import unittest.mock
@@ -19,17 +19,17 @@ from sqlalchemy.exc import PendingRollbackError
 
 
 def _make_app():
-    """Build a minimal FastAPI app + endpoints, then install session cleanup.
+    """Build a minimal FastAPI app whose router uses the session cleanup route class.
 
     Tests below verify both correctness (sessions get cleaned, errors
     don't poison subsequent requests) and the absence of the pool leak
     that motivated this code.
     """
-    from arm.app import _install_session_cleanup
+    from arm.api.session_cleanup import SessionCleanupRoute
     from arm.database import db
 
     app = FastAPI()
-    router = APIRouter()
+    router = APIRouter(route_class=SessionCleanupRoute)
 
     @router.get("/test/ok")
     def ok_endpoint():
@@ -73,7 +73,6 @@ def _make_app():
         return {"swallowed": True}
 
     app.include_router(router)
-    _install_session_cleanup(app)
     return app
 
 
@@ -188,34 +187,73 @@ class TestSessionCleanupMechanics:
 
     def test_async_endpoint_is_not_wrapped(self, app_context):
         """Async endpoints get no wrapping (cleanup wrapper would not help them)."""
-        from arm.app import _install_session_cleanup, _wrap_sync_endpoint
+        from arm.api.session_cleanup import SessionCleanupRoute
 
-        app = FastAPI()
+        router = APIRouter(route_class=SessionCleanupRoute)
 
-        @app.get("/async")
+        @router.get("/async")
         async def async_ep():
             return {"ok": True}
 
-        @app.get("/sync")
+        @router.get("/sync")
         def sync_ep():
             return {"ok": True}
 
-        _install_session_cleanup(app)
-
-        # Find the routes and check whether the endpoint was rebound.
-        endpoints = {r.path: r.endpoint for r in app.routes if hasattr(r, "path")}
+        endpoints = {r.path: r.endpoint for r in router.routes}
         assert getattr(endpoints["/sync"], "__arm_session_wrapped__", False) is True
         assert getattr(endpoints["/async"], "__arm_session_wrapped__", False) is False
 
-    def test_install_is_idempotent(self, app_context):
-        """Calling _install_session_cleanup twice must not double-wrap endpoints."""
-        from arm.app import _install_session_cleanup
+    def test_streaming_endpoints_are_not_wrapped(self, app_context):
+        """A generator endpoint keeps running after its call returns, so a
+        cleanup in the wrapper's finally would fire too early."""
+        from arm.api.session_cleanup import SessionCleanupRoute
 
-        app = _make_app()  # already calls _install once
-        _install_session_cleanup(app)  # second call must be a no-op for already-wrapped endpoints
+        router = APIRouter(route_class=SessionCleanupRoute)
 
-        # Hitting the endpoint should still produce one cleanup, not two.
+        @router.get("/gen")
+        def gen_ep():
+            yield "a"
+
+        @router.get("/agen")
+        async def agen_ep():
+            yield "a"
+
+        for route in router.routes:
+            assert getattr(route.endpoint, "__arm_session_wrapped__", False) is False
+
+    def test_routes_added_to_the_app_are_wrapped(self, app_context):
+        """arm.app sets the route class on the app's own router too."""
+        from arm.api.session_cleanup import SessionCleanupRoute
         from arm.database import db
+
+        app = FastAPI()
+        app.router.route_class = SessionCleanupRoute
+
+        @app.get("/direct")
+        def direct_ep():
+            return {"ok": True}
+
+        with unittest.mock.patch.object(db.session, "remove") as mock_rm:
+            with TestClient(app, raise_server_exceptions=False) as c:
+                assert c.get("/direct").status_code == 200
+            assert mock_rm.call_count == 1
+
+    def test_wrapping_twice_cleans_up_once(self, app_context):
+        """A wrapped endpoint handed to the route class again is not wrapped a second time."""
+        from arm.api.session_cleanup import SessionCleanupRoute, wrap_sync_endpoint
+        from arm.database import db
+
+        def ok_endpoint():
+            return {"status": "ok"}
+
+        once = wrap_sync_endpoint(ok_endpoint)
+        assert wrap_sync_endpoint(once) is once
+
+        app = FastAPI()
+        router = APIRouter(route_class=SessionCleanupRoute)
+        router.add_api_route("/test/ok", once, methods=["GET"])
+        app.include_router(router)
+
         with unittest.mock.patch.object(db.session, "remove") as mock_rm:
             with TestClient(app, raise_server_exceptions=False) as c:
                 c.get("/test/ok")

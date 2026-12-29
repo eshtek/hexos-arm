@@ -28,6 +28,16 @@ def test_parse_progress_line_basic_progress2():
     assert evt.current_file is None  # parser is stateless; tracker pairs filenames
 
 
+def test_parse_progress_line_byte_unit_from_rsync_3_5():
+    """rsync 3.5 writes a unit after the byte count."""
+    line = "      2,097,152B 100%    2.06GB/s    0:00:00 (xfr#1, to-chk=0/2)"
+    evt = parse_progress_line(line)
+    assert evt is not None
+    assert evt.progress_pct == pytest.approx(100.0)
+    assert evt.bytes_transferred == 2097152
+    assert evt.files_transferred == 1
+
+
 def test_parse_progress_line_zero_byte_transfer():
     """A 0%/0-byte progress2 line still produces a valid event."""
     line = "        0   0%    0.00kB/s    0:00:00 (xfr#0, to-chk=0/0)"

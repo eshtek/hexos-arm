@@ -6,8 +6,8 @@ echo -e "${RED}Installing build dependencies for MakeMKV${NC}"
 apt update && apt upgrade -qy
 
 # makemkv deps
-apt install -yq --no-install-recommends openjdk-11-jre-headless
-apt install -yq --no-install-recommends ca-certificates g++ gcc gnupg dirmngr libavcodec-dev libexpat-dev libssl-dev make pkg-config qtbase5-dev wget zlib1g-dev
+apt install -yq --no-install-recommends default-jre-headless
+apt install -yq --no-install-recommends ca-certificates g++ gcc gnupg dirmngr libavcodec-dev libexpat1-dev libssl-dev make pkg-config qtbase5-dev wget zlib1g-dev
 
 # cleanup
 apt autoremove

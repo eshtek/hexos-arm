@@ -16,10 +16,11 @@ from arm.ripper.import_prescan import (
     auto_disable_short_tracks,
     prescan_and_wait as _prescan_and_wait,
 )
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["folder"])
+router = APIRouter(prefix="/api/v1", tags=["folder"], route_class=SessionCleanupRoute)
 
 # Re-exported for backward compatibility with existing tests that patch
 # `arm.api.v1.folder.auto_disable_short_tracks` and import

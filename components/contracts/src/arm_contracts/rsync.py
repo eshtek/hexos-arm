@@ -35,11 +35,13 @@ class RsyncProgressEvent:
 
 
 # Matches:  "       12,345  47%   10.00MB/s    0:00:42 (xfr#3, to-chk=2/5)"
-# Bytes column may contain commas. The xfr# group is required - that is what
-# distinguishes a real progress2 line from a bare percentage in noise.
+# Bytes column may contain commas. rsync 3.5 writes a unit after the count
+# ("12,345B  47% ..."); older releases write the count alone. The xfr# group
+# is required - that is what distinguishes a real progress2 line from a bare
+# percentage in noise.
 _PROGRESS2_RE = re.compile(
     r"^\s*"
-    r"(?P<bytes>[\d,]+)\s+"
+    r"(?P<bytes>[\d,]+)B?\s+"
     r"(?P<pct>\d+(?:\.\d+)?)%\s+"
     r"\S+\s+"  # rate (e.g. 10.00MB/s)
     r"\S+\s+"  # ETA (e.g. 0:00:42)

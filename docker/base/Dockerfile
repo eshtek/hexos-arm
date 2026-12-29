@@ -6,12 +6,14 @@
 # Use:    FROM arm-base:latest  (in the main Dockerfile)
 ###########################################################
 
-FROM phusion/baseimage:jammy-1.0.4 AS base
+FROM phusion/baseimage:resolute-1.0.31 AS base
 RUN mkdir /opt/arm
 WORKDIR /opt/arm
 
-# System update + arm user (uid/gid 1000) with video, cdrom, optical groups
+# System update + arm user (uid/gid 1000) with video, cdrom, optical groups.
+# Ubuntu 24.04 and later ship an "ubuntu" user on uid/gid 1000, which is removed first.
 RUN apt clean && apt update && apt upgrade -y -o Dpkg::Options::="--force-confold" \
+    && (userdel -r ubuntu 2>/dev/null || true) \
     && groupadd -g 1000 arm \
     && useradd -rm -d /home/arm -s /bin/bash -g arm -G video,cdrom -u 1000 arm \
     && groupadd -g 990 optical \
@@ -19,6 +21,8 @@ RUN apt clean && apt update && apt upgrade -y -o Dpkg::Options::="--force-confol
 
 ENV ARM_UID=1000
 ENV ARM_GID=1000
+# ARM runs on the system Python, so pip installs beside the distribution's packages (PEP 668).
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
 RUN install_clean \
         git \
@@ -57,8 +61,7 @@ RUN install_clean libdvd-pkg && dpkg-reconfigure libdvd-pkg
 
 # Python dependencies
 COPY requirements.txt ./requirements.txt
-RUN pip3 install --upgrade pip wheel setuptools psutil pyudev \
-    && pip3 install --ignore-installed --prefer-binary -r ./requirements.txt
+RUN pip3 install --ignore-installed --prefer-binary -r ./requirements.txt
 
 ###########################################################
 FROM deps-ripper AS install-makemkv

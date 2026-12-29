@@ -6,8 +6,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from arm.services import maintenance as svc
+from arm.api.session_cleanup import SessionCleanupRoute
 
-router = APIRouter(prefix="/api/v1", tags=["maintenance"])
+router = APIRouter(prefix="/api/v1", tags=["maintenance"], route_class=SessionCleanupRoute)
 
 
 class PathRequest(BaseModel):

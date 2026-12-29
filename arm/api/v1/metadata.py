@@ -19,10 +19,11 @@ from arm.services.metadata import (
     search_music,
     test_configured_key,
 )
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/metadata", tags=["metadata"])
+router = APIRouter(prefix="/api/v1/metadata", tags=["metadata"], route_class=SessionCleanupRoute)
 
 
 # --- Music routes MUST come before the {imdb_id} catch-all ---
