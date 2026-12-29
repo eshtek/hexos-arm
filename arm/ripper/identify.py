@@ -415,7 +415,12 @@ def identify(job):
 
         if job.disctype in ["dvd", "bluray", "bluray4k"]:
             logging.info("Disc identified as video")
-            if cfg.arm_config["GET_VIDEO_TITLE"]:
+            from arm.services import sessions
+            if sessions.skips_title_lookup(job, sessions.session_for_job(job)):
+                logging.info("This drive's session rips with no title lookup. The disc label is the title.")
+                resolve_disc_label(job)
+                _apply_label_as_title(job)
+            elif cfg.arm_config["GET_VIDEO_TITLE"]:
                 _identify_video_title(job)
     finally:
         result = subprocess.run(["umount", job.devpath],

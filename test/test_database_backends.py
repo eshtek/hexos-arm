@@ -108,7 +108,57 @@ def test_a_new_server_database_gets_the_schema_and_its_default_rows(server):
     assert {"job", "track", "config", "system_drives", "notification_channel"} <= tables
     assert _scalar(server, "SELECT version_num FROM alembic_version") == _head()
     assert _scalar(server, "SELECT COUNT(*) FROM ui_settings") == 1
+    from arm.services.sessions import DEFAULT_SESSIONS
+    assert _scalar(server, "SELECT COUNT(*) FROM rip_session") == len(DEFAULT_SESSIONS)
+    assert _scalar(server, "SELECT kind FROM rip_session WHERE name = 'TV series'") == "series"
     assert database_setup.needs_setup(server) is False
+
+
+def test_a_server_database_from_before_sessions_is_upgraded_in_place(server, tmp_path, monkeypatch):
+    """From here on a server database moves forward through the migrations, so
+    each new migration has to run on every server, not only on SQLite."""
+    import arm.config.config as cfg
+    from arm.services import database_setup
+    from arm.services.config import check_db_version
+    from arm.services.sessions import DEFAULT_SESSIONS
+
+    monkeypatch.setitem(cfg.arm_config, "DBFILE", str(tmp_path / "no-such.db"))
+    database_setup.setup_server_database(_install_path(), server)
+
+    # Put the database back to how the release before sessions left it.
+    engine = create_engine(server)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE rip_session"))
+            conn.execute(text("ALTER TABLE job DROP COLUMN session_id"))
+            conn.execute(text("ALTER TABLE system_drives DROP COLUMN session_id"))
+            conn.execute(text("UPDATE alembic_version SET version_num = 'x9y0z1a2b3'"))
+            conn.execute(text(
+                "INSERT INTO job (job_id, title, status, guid) VALUES (7, 'kept', 'success', 'guid-7')"))
+            conn.execute(text(
+                "INSERT INTO system_drives (drive_id, name, description, mount, drive_mode) "
+                "VALUES (3, 'Drive', '', '/dev/sr0', 'auto')"))
+    finally:
+        engine.dispose()
+
+    check_db_version(_install_path(), server)
+
+    assert _scalar(server, "SELECT version_num FROM alembic_version") == _head()
+    assert _scalar(server, "SELECT COUNT(*) FROM rip_session") == len(DEFAULT_SESSIONS)
+    assert _scalar(server, "SELECT title FROM job WHERE job_id = 7") == "kept"
+    assert _scalar(server, "SELECT session_id FROM job WHERE job_id = 7") is None
+    assert _scalar(server, "SELECT mount FROM system_drives WHERE drive_id = 3") == "/dev/sr0"
+    assert _scalar(server, "SELECT session_id FROM system_drives WHERE drive_id = 3") is None
+
+    # A session made after the upgrade gets an id after the starting ones.
+    engine = create_engine(server)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(
+                "INSERT INTO rip_session (name, description, kind, overrides) VALUES ('Mine', '', 'movie', '{}')"))
+    finally:
+        engine.dispose()
+    assert _scalar(server, "SELECT id FROM rip_session WHERE name = 'Mine'") == len(DEFAULT_SESSIONS) + 1
 
 
 def test_the_start_up_check_sets_up_a_server_database_once(server, tmp_path, monkeypatch):

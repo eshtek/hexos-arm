@@ -113,6 +113,8 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
 
 ARM keeps its data in a SQLite file. To keep it in MariaDB instead, add the `docker-compose.database.yml` overlay. An existing SQLite database is copied across on the first start. See [docs/database.md](docs/database.md).
 
+A drive can be set to a session: a named ripping profile such as TV series, Movie with the main feature only, or Disc image. See [docs/sessions.md](docs/sessions.md).
+
 This pulls versioned images for all three services:
 
 | Service | Image | Default Port |

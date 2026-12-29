@@ -24,6 +24,7 @@ from backend.routers import (
     maintenance,
     notifications,
     patterns,
+    sessions,
     settings,
     setup,
     system,
@@ -74,6 +75,7 @@ app.include_router(system.router)
 app.include_router(images.router)
 app.include_router(maintenance.router)
 app.include_router(patterns.router)
+app.include_router(sessions.router)
 
 # Serve static frontend build if it exists
 static_dir = Path(__file__).parent.parent / "frontend" / "build"

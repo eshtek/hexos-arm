@@ -313,6 +313,14 @@ export type DriveSchema = {
      */
     drive_mode?: string | null;
     /**
+     * Session Id
+     */
+    session_id?: number | null;
+    /**
+     * Session Name
+     */
+    session_name?: string | null;
+    /**
      * Maker
      */
     maker?: string | null;
@@ -399,6 +407,10 @@ export type DriveUpdateRequest = {
      * Drive Mode
      */
     drive_mode?: string | null;
+    /**
+     * Session Id
+     */
+    session_id?: number | null;
     /**
      * Rip Speed
      */
@@ -2576,6 +2588,180 @@ export type SearchResultSchema = {
      * Poster Url
      */
     poster_url?: string | null;
+};
+
+/**
+ * SessionCreateRequest
+ */
+export type SessionCreateRequest = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Overrides
+     */
+    overrides?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * SessionDeleteResult
+ */
+export type SessionDeleteResult = {
+    /**
+     * Success
+     */
+    success: boolean;
+    /**
+     * Session Id
+     */
+    session_id?: number | null;
+    /**
+     * Drives Reset
+     */
+    drives_reset?: number;
+};
+
+/**
+ * SessionField
+ *
+ * One setting a session may change, with what the form needs to draw it.
+ */
+export type SessionField = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Type
+     */
+    type: string;
+    /**
+     * Kinds
+     */
+    kinds: Array<string>;
+    /**
+     * Choices
+     */
+    choices?: Array<string> | null;
+    /**
+     * Min
+     */
+    min?: number | null;
+    /**
+     * Max
+     */
+    max?: number | null;
+};
+
+/**
+ * SessionKind
+ */
+export type SessionKind = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Disc Types
+     */
+    disc_types?: Array<string>;
+};
+
+/**
+ * SessionOptions
+ */
+export type SessionOptions = {
+    /**
+     * Kinds
+     */
+    kinds: Array<SessionKind>;
+    /**
+     * Fields
+     */
+    fields: Array<SessionField>;
+};
+
+/**
+ * SessionSchema
+ */
+export type SessionSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Kind Label
+     */
+    kind_label?: string | null;
+    /**
+     * Overrides
+     */
+    overrides?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Drive Count
+     */
+    drive_count?: number;
+};
+
+/**
+ * SessionUpdateRequest
+ */
+export type SessionUpdateRequest = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Overrides
+     */
+    overrides?: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
@@ -7262,3 +7448,184 @@ export type GetPatternTokensApiPatternsTokensGetResponses = {
 };
 
 export type GetPatternTokensApiPatternsTokensGetResponse = GetPatternTokensApiPatternsTokensGetResponses[keyof GetPatternTokensApiPatternsTokensGetResponses];
+
+export type ListSessionsApiSessionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/sessions';
+};
+
+export type ListSessionsApiSessionsGetErrors = {
+    /**
+     * ARM is unreachable
+     */
+    502: unknown;
+};
+
+export type ListSessionsApiSessionsGetResponses = {
+    /**
+     * Response List Sessions Api Sessions Get
+     *
+     * Successful Response
+     */
+    200: Array<SessionSchema>;
+};
+
+export type ListSessionsApiSessionsGetResponse = ListSessionsApiSessionsGetResponses[keyof ListSessionsApiSessionsGetResponses];
+
+export type CreateSessionApiSessionsPostData = {
+    body: SessionCreateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/sessions';
+};
+
+export type CreateSessionApiSessionsPostErrors = {
+    /**
+     * The session is not valid
+     */
+    400: unknown;
+    /**
+     * Session not found
+     */
+    404: unknown;
+    /**
+     * A session with that name already exists
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * ARM is unreachable
+     */
+    502: unknown;
+};
+
+export type CreateSessionApiSessionsPostError = CreateSessionApiSessionsPostErrors[keyof CreateSessionApiSessionsPostErrors];
+
+export type CreateSessionApiSessionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionSchema;
+};
+
+export type CreateSessionApiSessionsPostResponse = CreateSessionApiSessionsPostResponses[keyof CreateSessionApiSessionsPostResponses];
+
+export type SessionOptionsApiSessionsOptionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/sessions/options';
+};
+
+export type SessionOptionsApiSessionsOptionsGetErrors = {
+    /**
+     * ARM is unreachable
+     */
+    502: unknown;
+};
+
+export type SessionOptionsApiSessionsOptionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOptions;
+};
+
+export type SessionOptionsApiSessionsOptionsGetResponse = SessionOptionsApiSessionsOptionsGetResponses[keyof SessionOptionsApiSessionsOptionsGetResponses];
+
+export type DeleteSessionApiSessionsSessionIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: number;
+    };
+    query?: never;
+    url: '/api/sessions/{session_id}';
+};
+
+export type DeleteSessionApiSessionsSessionIdDeleteErrors = {
+    /**
+     * The session is not valid
+     */
+    400: unknown;
+    /**
+     * Session not found
+     */
+    404: unknown;
+    /**
+     * A session with that name already exists
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * ARM is unreachable
+     */
+    502: unknown;
+};
+
+export type DeleteSessionApiSessionsSessionIdDeleteError = DeleteSessionApiSessionsSessionIdDeleteErrors[keyof DeleteSessionApiSessionsSessionIdDeleteErrors];
+
+export type DeleteSessionApiSessionsSessionIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDeleteResult;
+};
+
+export type DeleteSessionApiSessionsSessionIdDeleteResponse = DeleteSessionApiSessionsSessionIdDeleteResponses[keyof DeleteSessionApiSessionsSessionIdDeleteResponses];
+
+export type UpdateSessionApiSessionsSessionIdPatchData = {
+    body: SessionUpdateRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: number;
+    };
+    query?: never;
+    url: '/api/sessions/{session_id}';
+};
+
+export type UpdateSessionApiSessionsSessionIdPatchErrors = {
+    /**
+     * The session is not valid
+     */
+    400: unknown;
+    /**
+     * Session not found
+     */
+    404: unknown;
+    /**
+     * A session with that name already exists
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * ARM is unreachable
+     */
+    502: unknown;
+};
+
+export type UpdateSessionApiSessionsSessionIdPatchError = UpdateSessionApiSessionsSessionIdPatchErrors[keyof UpdateSessionApiSessionsSessionIdPatchErrors];
+
+export type UpdateSessionApiSessionsSessionIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionSchema;
+};
+
+export type UpdateSessionApiSessionsSessionIdPatchResponse = UpdateSessionApiSessionsSessionIdPatchResponses[keyof UpdateSessionApiSessionsSessionIdPatchResponses];

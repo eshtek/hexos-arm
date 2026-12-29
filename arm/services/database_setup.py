@@ -16,6 +16,7 @@ The old migrations are not replayed on a server database. They were written
 for SQLite and several do not run elsewhere. A server database starts at the
 current revision, and migrations added from here on run on every backend.
 """
+import json
 import logging
 import os
 
@@ -193,6 +194,14 @@ def _seed_defaults(conn) -> None:
         "database_limit": 200,
         "notify_refresh": 6500,
     }])
+    from arm.services.sessions import DEFAULT_SESSIONS
+    rip_session = _models_metadata().tables["rip_session"]
+    conn.execute(rip_session.insert(), [{
+        "name": row["name"],
+        "kind": row["kind"],
+        "description": row["description"],
+        "overrides": json.dumps(row["overrides"], sort_keys=True),
+    } for row in DEFAULT_SESSIONS])
     _advance_sequences(conn, _models_metadata())
 
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DriveSchema as Drive } from '$lib/types/api.gen';
+	import type { DriveSchema as Drive, SessionSchema as Session } from '$lib/types/api.gen';
 	import { updateDrive, scanDrive, deleteDrive, ejectDrive } from '$lib/api/drives';
 	import StatusBadge from './StatusBadge.svelte';
 	import DiscTypeIcon from './DiscTypeIcon.svelte';
@@ -8,6 +8,8 @@
 	interface Props {
 		drive?: Drive;
 		onupdate?: () => void;
+		/** The sessions this drive can be set to. With none, the picker is not shown. */
+		sessions?: Session[];
 		globalDefaults?: {
 			prescan_cache_mb?: number;
 			prescan_timeout?: number;
@@ -16,7 +18,7 @@
 		};
 	}
 
-	let { drive, onupdate, globalDefaults = {} }: Props = $props();
+	let { drive, onupdate, sessions = [], globalDefaults = {} }: Props = $props();
 
 	let editing = $state(false);
 	let editName = $state('');
@@ -27,6 +29,8 @@
 	let removing = $state(false);
 	let ejecting = $state(false);
 	let togglingMode = $state(false);
+	let savingSession = $state(false);
+	let sessionError = $state('');
 	let showSettings = $state(false);
 	let speedInput = $state('');
 	let savingSpeed = $state(false);
@@ -214,6 +218,24 @@
 		}
 	}
 
+	async function changeSession(event: Event) {
+		if (!drive) return;
+		const select = event.currentTarget as HTMLSelectElement;
+		const sessionId = select.value === '' ? null : Number(select.value);
+		savingSession = true;
+		sessionError = '';
+		try {
+			await updateDrive(drive.drive_id, { session_id: sessionId });
+			onupdate?.();
+		} catch (e) {
+			// Put the picker back on what the drive is really set to.
+			select.value = drive.session_id != null ? String(drive.session_id) : '';
+			sessionError = e instanceof Error ? e.message : 'Could not change the session';
+		} finally {
+			savingSession = false;
+		}
+	}
+
 	let settingsRef: HTMLElement | undefined;
 
 	$effect(() => {
@@ -339,6 +361,31 @@
 			</label>
 		{/if}
 	</div>
+
+	{#if sessions.length > 0 || drive.session_id != null}
+		<label class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+			<span class="shrink-0 font-medium">Session</span>
+			<select
+				aria-label="Session"
+				value={drive.session_id != null ? String(drive.session_id) : ''}
+				disabled={savingSession}
+				onchange={changeSession}
+				title="Automatic rips each disc by what ARM detects. A session rips every disc that fits it the session's way."
+				class="min-w-0 flex-1 rounded-md border border-primary/25 bg-primary/5 px-2 py-1 text-xs text-gray-900 disabled:opacity-50 dark:border-primary/30 dark:bg-primary/10 dark:text-white"
+			>
+				<option value="">Automatic</option>
+				{#each sessions as session (session.id)}
+					<option value={String(session.id)}>{session.name}</option>
+				{/each}
+				{#if drive.session_id != null && !sessions.some((s) => s.id === drive.session_id)}
+					<option value={String(drive.session_id)}>{drive.session_name ?? `Session ${drive.session_id}`}</option>
+				{/if}
+			</select>
+		</label>
+		{#if sessionError}
+			<p role="alert" class="text-xs text-red-600 dark:text-red-400">{sessionError}</p>
+		{/if}
+	{/if}
 
 	<!-- Consolidated action bar -->
 	<div class="flex items-center gap-1 rounded-lg border border-primary/10 bg-white/[0.025] p-1 dark:border-primary/10">
