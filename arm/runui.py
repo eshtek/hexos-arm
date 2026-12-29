@@ -35,6 +35,14 @@ def startup():
         )
     except Exception as e:
         logging.error("Database initialization failed: %s", e)
+        # On a database server a failed first start leaves empty tables. ARM
+        # must not carry on and write to them, or the next start could no
+        # longer tell them from a database it should not write over. A ripper
+        # process may have finished the setup meanwhile; then carry on.
+        if not cfg.get_db_uri().startswith('sqlite'):
+            current = svc_config.arm_db_get()
+            if current is None or current.version_num != svc_config.arm_alembic_get():
+                raise
     _clear_stale_pause()
     db_update = svc_config.arm_db_check()
     if db_update["db_current"]:

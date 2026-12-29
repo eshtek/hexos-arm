@@ -46,11 +46,11 @@ def check_db_version(install_path, db_uri):
     Check if db exists and is up-to-date.
     If it doesn't exist create it.  If it's out of date update it.
 
-    db_uri is a SQLAlchemy DSN (sqlite:///path/to/file.db OR
-    postgresql+psycopg://user:pass@host:5432/db). Sqlite-specific
-    file-existence bootstrap is gated behind the sqlite:/// prefix;
-    other backends are expected to be provisioned by the operator
-    (CREATE DATABASE etc.) before ARM starts.
+    db_uri is a SQLAlchemy DSN (sqlite:///path/to/file.db,
+    mysql+pymysql://user:pass@host:3306/db or
+    postgresql+psycopg://user:pass@host:5432/db). For a database server
+    the database itself must exist (CREATE DATABASE); ARM builds its
+    tables in it on the first start.
     """
     from alembic.script import ScriptDirectory
     from alembic.config import Config
@@ -63,10 +63,18 @@ def check_db_version(install_path, db_uri):
     head_revision = script.get_current_head()
     log.debug("Alembic Head is: " + head_revision)
 
+    # A database server (MariaDB, MySQL, PostgreSQL): the first start builds
+    # the schema from the models and copies the SQLite database across, if
+    # there is one. See arm/services/database_setup.py.
+    if not db_uri.startswith('sqlite'):
+        from arm.services import database_setup
+        if database_setup.needs_setup(db_uri):
+            database_setup.setup_server_database(
+                install_path, db_uri, cfg.arm_config.get('DBFILE', ''))
+            return
+
     # Sqlite-specific bootstrap: create the file + parent directory if
-    # missing. Other backends require the operator to have created the
-    # database out of band; an empty PG database falls through to the
-    # has_table() check below and runs migrations from scratch.
+    # missing.
     if db_uri.startswith('sqlite:///'):
         db_file = db_uri[len('sqlite:///'):]
         if not os.path.isfile(db_file):
@@ -180,8 +188,9 @@ def arm_db_check():
 
     head_revision = arm_alembic_get()
 
-    # Check if the db file exists
-    if os.path.isfile(db_file):
+    # A SQLite database exists when its file does. A database server always
+    # exists; whether ARM has set it up shows in the revision read below.
+    if not cfg.get_db_uri().startswith('sqlite') or os.path.isfile(db_file):
         db_exists = True
         # Get the database alembic version
         db_revision = arm_db_get()

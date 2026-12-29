@@ -28,7 +28,7 @@ logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 
 import arm.config.config as cfg
 from arm.database import db
-db.init_engine('sqlite:///' + cfg.arm_config['DBFILE'])
+db.init_engine(cfg.get_db_uri())
 
 from arm.services.job_cleanup import cleanup_orphaned_jobs
 count = cleanup_orphaned_jobs()

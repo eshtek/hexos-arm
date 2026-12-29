@@ -986,8 +986,8 @@ def arm_setup(arm_log: Logger) -> None:
         cfg.arm_config['LOGPATH'],
         os.path.join(cfg.arm_config['LOGPATH'], "progress"),
     )
-    # Check if DB file is writeable
-    if not os.access(cfg.arm_config['DBFILE'], os.W_OK):
+    # Check if DB file is writeable. A database server has no file to check.
+    if cfg.get_db_uri().startswith('sqlite') and not os.access(cfg.arm_config['DBFILE'], os.W_OK):
         arm_log.critical(f"Can't write to database file: {cfg.arm_config['DBFILE']}")
     # Check directories for read/write permission -> create if they don't exist
     for folder in arm_directories:

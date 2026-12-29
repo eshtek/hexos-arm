@@ -111,6 +111,8 @@ docker compose up -d
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
 ```
 
+ARM keeps its data in a SQLite file. To keep it in MariaDB instead, add the `docker-compose.database.yml` overlay. An existing SQLite database is copied across on the first start. See [docs/database.md](docs/database.md).
+
 This pulls versioned images for all three services:
 
 | Service | Image | Default Port |

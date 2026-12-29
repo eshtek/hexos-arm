@@ -25,6 +25,59 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest test/ -v
 
+  databases:
+    # ARM's database setup and its copy from SQLite, on each server it supports.
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:lts
+        env:
+          MARIADB_DATABASE: arm
+          MARIADB_USER: arm
+          MARIADB_PASSWORD: armtest
+          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 24
+      mysql:
+        image: mysql:lts
+        env:
+          MYSQL_DATABASE: arm
+          MYSQL_USER: arm
+          MYSQL_PASSWORD: armtest
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uarm -parmtest"
+          --health-interval 5s --health-timeout 5s --health-retries 24
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_DB: arm
+          POSTGRES_USER: arm
+          POSTGRES_PASSWORD: armtest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arm -d arm"
+          --health-interval 5s --health-timeout 5s --health-retries 24
+    env:
+      ARM_TEST_DATABASE_URLS: >-
+        mysql+pymysql://arm:armtest@127.0.0.1:3306/arm?charset=utf8mb4
+        mysql+pymysql://arm:armtest@127.0.0.1:3307/arm?charset=utf8mb4
+        postgresql+psycopg://arm:armtest@127.0.0.1:5432/arm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest test/test_database_backends.py -v
+
   contracts:
     runs-on: ubuntu-latest
     defaults:
@@ -146,7 +199,7 @@ jobs:
       - name: Start the ripper and the dashboard, and wait for both to answer
         run: |
           docker network create arm
-          docker run -d --name ripper --network arm --privileged hexos-arm:test
+          docker run -d --name ripper --network arm --privileged -v arm-db:/home/arm/db hexos-arm:test
           docker run -d --name dashboard --network arm -e ARM_UI_ARM_URL=http://ripper:8080 -p 8888:8888 hexos-arm-ui:test
           for i in $(seq 1 60); do
             health=$(docker inspect -f '{{.State.Health.Status}}' ripper)
@@ -160,3 +213,37 @@ jobs:
           docker logs ripper 2>&1 | tail -80
           docker logs dashboard 2>&1 | tail -40
           exit 1
+      - name: Start the ripper again on MariaDB, and check it copied its SQLite database across
+        run: |
+          # Leave a mark in the SQLite database that only a copy can carry over.
+          docker exec ripper python3 -c "import urllib.request as u; u.urlopen(u.Request('http://localhost:8080/api/v1/setup/complete', method='POST'))"
+          docker rm -f ripper dashboard
+          docker run -d --name database --network arm \
+            -e MARIADB_DATABASE=arm -e MARIADB_USER=arm -e MARIADB_PASSWORD=armtest \
+            -e MARIADB_RANDOM_ROOT_PASSWORD=yes mariadb:lts
+          for i in $(seq 1 40); do
+            docker exec database healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && break
+            sleep 3
+          done
+          docker run -d --name ripper --network arm --privileged -v arm-db:/home/arm/db \
+            -e 'ARM_DATABASE_URL=mysql+pymysql://arm:armtest@database:3306/arm?charset=utf8mb4' hexos-arm:test
+          docker run -d --name dashboard --network arm -e ARM_UI_ARM_URL=http://ripper:8080 -p 8888:8888 hexos-arm-ui:test
+          for i in $(seq 1 60); do
+            health=$(docker inspect -f '{{.State.Health.Status}}' ripper)
+            if [ "$health" = healthy ] && curl -fsS http://localhost:8888/api/drives >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          query() { docker exec database mariadb -uarm -parmtest arm -N -B -e "$1"; }
+          echo "ripper health: $health"
+          echo "revisions: $(query 'SELECT COUNT(*) FROM alembic_version')"
+          echo "settings rows: $(query 'SELECT COUNT(*) FROM ui_settings')"
+          echo "setup complete: $(query 'SELECT setup_complete FROM app_state')"
+          if [ "$health" != healthy ] \
+            || [ "$(query 'SELECT COUNT(*) FROM alembic_version')" != 1 ] \
+            || [ "$(query 'SELECT COUNT(*) FROM ui_settings')" != 1 ] \
+            || [ "$(query 'SELECT setup_complete FROM app_state')" != 1 ]; then
+            docker logs ripper 2>&1 | tail -80
+            exit 1
+          fi
