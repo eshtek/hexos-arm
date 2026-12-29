@@ -4,12 +4,14 @@ Both failures were seen on a real two-drive box: abandoning a job during its
 scan answered "database is locked", and the scan's MakeMKV process was then
 waited on with no limit.
 """
+import contextlib
+import signal
 import sqlite3
+import subprocess
 import sys
 import time
 import unittest.mock
 
-import psutil
 import pytest
 
 from arm.ripper import makemkv
@@ -90,38 +92,54 @@ def _scan_that_never_ends():
     ]
 
 
+@contextlib.contextmanager
+def _processes_the_scan_starts():
+    """The real processes ``_run_with_timeout`` starts, as it starts them.
+
+    Looking the child up in the process table instead was unreliable: the
+    count of new children depends on what else the test run has going.
+    """
+    started = []
+    real_popen = subprocess.Popen
+
+    def recording(*args, **kwargs):
+        proc = real_popen(*args, **kwargs)
+        started.append(proc)
+        return proc
+
+    with unittest.mock.patch.object(makemkv.subprocess, "Popen", side_effect=recording):
+        yield started
+
+
 def test_leaving_the_scan_early_stops_makemkv():
     """A caller that returns after the line it wanted must not wait for the process."""
     started = time.monotonic()
-    before = {p.pid for p in psutil.Process().children(recursive=True)}
 
-    messages = makemkv._run_with_timeout(_scan_that_never_ends(), makemkv.OutputType.TCOUNT, timeout=60)
-    next(messages)
-    child = [p for p in psutil.Process().children(recursive=True) if p.pid not in before]
-    assert len(child) == 1
-    messages.close()
+    with _processes_the_scan_starts() as processes:
+        messages = makemkv._run_with_timeout(_scan_that_never_ends(), makemkv.OutputType.TCOUNT, timeout=60)
+        next(messages)
+        assert len(processes) == 1
+        assert processes[0].poll() is None
+        messages.close()
 
     assert time.monotonic() - started < 20
-    assert not child[0].is_running() or child[0].status() == psutil.STATUS_ZOMBIE
+    assert processes[0].poll() == -signal.SIGKILL
 
 
 def test_a_stop_request_during_the_scan_stops_makemkv():
     from arm.ripper.utils import RipperStopped
 
     started = time.monotonic()
-    before = {p.pid for p in psutil.Process().children(recursive=True)}
-    child = []
 
-    with pytest.raises(RipperStopped):
+    with _processes_the_scan_starts() as processes, pytest.raises(RipperStopped):
         for _message in makemkv._run_with_timeout(
             _scan_that_never_ends(), makemkv.OutputType.TCOUNT, timeout=60,
         ):
-            child = [p for p in psutil.Process().children(recursive=True) if p.pid not in before]
             raise RipperStopped("Received signal 15")
 
-    assert len(child) == 1
+    assert len(processes) == 1
     assert time.monotonic() - started < 20
-    assert not child[0].is_running() or child[0].status() == psutil.STATUS_ZOMBIE
+    assert processes[0].poll() == -signal.SIGKILL
 
 
 def test_a_scan_that_finishes_is_not_reported_as_timed_out():

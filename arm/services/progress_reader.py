@@ -93,7 +93,7 @@ def get_rip_progress(job_id: int) -> dict[str, Any]:
         result["stage"] = f"Title {index + 1}: {name}"
         # During the "Saving to MKV file" phase, titles before the current
         # index are complete. Used as a real-time ripped count so the UI
-        # can show progress before FILE_ADDED marks them in the DB.
+        # can show progress before the rip ends and marks them in the DB.
         if name == "Saving to MKV file":
             result["tracks_ripped"] = index
 
