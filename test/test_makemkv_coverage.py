@@ -276,12 +276,15 @@ class TestOutputChecker:
         with pytest.raises(TypeError):
             MakeMKVOutputChecker("not a message")
 
-    def test_rip_title_error_raises(self):
-        from arm.ripper.makemkv import MakeMKVOutputChecker, MessageID, MakeMkvRuntimeError
-        msg = self._msg(MessageID.RIP_TITLE_ERROR)
-        checker = MakeMKVOutputChecker(msg)
-        with pytest.raises(MakeMkvRuntimeError):
-            checker.check()
+    def test_one_failed_title_does_not_stop_the_rip(self, caplog):
+        """A title that fails is logged. The rip goes on to the other titles,
+        and a rip that saves nothing still fails through RIP_COMPLETED."""
+        import logging
+        from arm.ripper.makemkv import MakeMKVOutputChecker, MessageID
+        msg = self._msg(MessageID.RIP_TITLE_ERROR, message="Failed to save title 3")
+        with caplog.at_level(logging.WARNING):
+            assert MakeMKVOutputChecker(msg).check() is msg
+        assert "Failed to save title 3" in caplog.text
 
     def test_rip_completed_zero_saved_raises(self):
         from arm.ripper.makemkv import MakeMKVOutputChecker, MessageID, MakeMkvRuntimeError
