@@ -382,3 +382,72 @@ class TestPreScanRetry:
             assert mock_prescan.call_count == 3
         finally:
             main_mod.job = old_job
+
+    def test_a_stop_request_during_the_prescan_is_not_retried(self):
+        """Abandoning a job sends SIGTERM. The pre-scan's retry loop must let
+        that through, not count it as a failed scan and try again."""
+        import arm.ripper.main as main_mod
+        from arm.ripper.utils import RipperStopped
+
+        job = unittest.mock.MagicMock()
+        job.disctype = 'bluray'
+        job.video_type = 'movie'
+        job.title = 'Test'
+        job.label = 'TEST'
+        job.has_track_99 = False
+        job.devpath = '/dev/sr0'
+        job.job_id = 1
+        job.tracks = []
+        job.drive.prescan_timeout = None
+        job.drive.prescan_retries = None
+        job.drive.prescan_cache_mb = None
+        job.drive.disc_enum_timeout = None
+
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('arm.ripper.main.identify.identify'), \
+                 unittest.mock.patch('arm.ripper.main.logger.setup_job_log', return_value='test.log'), \
+                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.utils.notify_entry'), \
+                 unittest.mock.patch('arm.ripper.main.utils.check_for_wait'), \
+                 unittest.mock.patch('arm.ripper.main.log_arm_params'), \
+                 unittest.mock.patch('arm.ripper.main.check_fstab'), \
+                 unittest.mock.patch('arm.ripper.main.arm_ripper.rip_visual_media') as mock_rip, \
+                 unittest.mock.patch('arm.ripper.main.makemkv.prep_mkv'), \
+                 unittest.mock.patch('arm.ripper.main.makemkv.prescan_track_info',
+                                     side_effect=RipperStopped("Received signal 15")) as mock_prescan, \
+                 unittest.mock.patch('arm.ripper.identify._wait_for_drive_ready', return_value=True), \
+                 unittest.mock.patch('pathlib.Path.exists', return_value=True), \
+                 unittest.mock.patch('arm.ripper.main.time.sleep'), \
+                 unittest.mock.patch('arm.ripper.main.db'):
+                with pytest.raises(RipperStopped):
+                    main_mod.main()
+            assert mock_prescan.call_count == 1
+            mock_rip.assert_not_called()
+        finally:
+            main_mod.job = old_job
+
+    def test_the_stop_signal_raises_a_stop_request(self):
+        """setup() installs the handler. What it raises must not be an Exception,
+        or any handler that catches Exception to retry would swallow it."""
+        import signal as signal_mod
+        import arm.ripper.main as main_mod
+        from arm.ripper.utils import RipperStopped
+
+        assert not issubclass(RipperStopped, Exception)
+
+        installed = {}
+        with unittest.mock.patch('arm.ripper.main.signal',
+                                 side_effect=lambda number, handler: installed.__setitem__(number, handler)), \
+             unittest.mock.patch('arm.ripper.main.entry', side_effect=SystemExit(0)):
+            with pytest.raises(SystemExit):
+                main_mod.setup()
+
+        handler = installed[signal_mod.SIGTERM]
+        frame = unittest.mock.MagicMock()
+        frame.f_code.co_filename = "makemkv.py"
+        frame.f_lineno = 1
+        with unittest.mock.patch('traceback.format_stack', return_value=[]):
+            with pytest.raises(RipperStopped, match="Received signal"):
+                handler(signal_mod.SIGTERM, frame)

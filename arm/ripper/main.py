@@ -321,7 +321,7 @@ def setup():
         logging.critical("Received signal %s in %s:%d\n%s",
                          _signal, _frame_type.f_code.co_filename, _frame_type.f_lineno,
                          "".join(traceback.format_stack(_frame_type)))
-        raise utils.RipperException(f"Received signal {_signal}")
+        raise utils.RipperStopped(f"Received signal {_signal}")
 
     # Handle SIGTERM so we can exit gracefully. Without this, no except: or finally: blocks are
     # run and the program exits immediately, potentially leaving the database in an invalid state.
@@ -468,11 +468,11 @@ if __name__ == "__main__":
             # Drive not ready or no disc — exit cleanly without error
             sys.exit(0)
         main()
-    except Exception as error:
+    except (Exception, utils.RipperStopped) as error:
         logging.critical("A fatal error has occurred and ARM is exiting.")
         print_stacktrace = (
             logging.getLogger().getEffectiveLevel() == logging.DEBUG
-            or not isinstance(error, utils.RipperException)
+            or not isinstance(error, (utils.RipperException, utils.RipperStopped))
         )
         logging.critical(error, exc_info=(error if print_stacktrace else None),)
 
