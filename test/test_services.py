@@ -755,9 +755,60 @@ class TestTerminateProcess:
         from arm.services.jobs import terminate_process
 
         mock_process = MagicMock()
-        with patch("arm.services.jobs.psutil.Process", return_value=mock_process):
+        mock_process.children.return_value = []
+        with patch("arm.services.jobs.psutil.Process", return_value=mock_process), \
+             patch("arm.services.jobs.psutil.wait_procs", return_value=([mock_process], [])):
             terminate_process(12345)
         mock_process.terminate.assert_called_once()
+        mock_process.kill.assert_not_called()
+
+    def test_children_are_stopped_too_and_survivors_are_killed(self):
+        """makemkvcon runs as a child of the ripper and must not outlive an abandoned job."""
+        from arm.services.jobs import terminate_process
+        import psutil
+
+        ripper, makemkv, gone = MagicMock(pid=10), MagicMock(pid=11), MagicMock(pid=12)
+        ripper.children.return_value = [makemkv, gone]
+        gone.terminate.side_effect = psutil.NoSuchProcess(12)
+        with patch("arm.services.jobs.psutil.Process", return_value=ripper), \
+             patch("arm.services.jobs.psutil.wait_procs", return_value=([ripper, gone], [makemkv])) as wait:
+            terminate_process(10, timeout=1)
+
+        ripper.children.assert_called_once_with(recursive=True)
+        makemkv.terminate.assert_called_once()
+        ripper.terminate.assert_called_once()
+        assert wait.call_args.kwargs == {"timeout": 1}
+        makemkv.kill.assert_called_once()
+        ripper.kill.assert_not_called()
+
+    def test_a_real_child_process_is_stopped(self):
+        import subprocess
+        import sys
+        import time
+        import psutil
+        from arm.services.jobs import terminate_process
+
+        parent = subprocess.Popen([
+            sys.executable, "-c",
+            "import subprocess, sys, time\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+            "time.sleep(60)\n",
+        ])
+        try:
+            children = []
+            for _ in range(50):
+                children = psutil.Process(parent.pid).children(recursive=True)
+                if children:
+                    break
+                time.sleep(0.1)
+            assert children, "the child never started"
+
+            terminate_process(parent.pid, timeout=5)
+
+            parent.wait(timeout=5)
+            assert not children[0].is_running() or children[0].status() == psutil.STATUS_ZOMBIE
+        finally:
+            parent.kill()
 
 
 class TestReadNotification:

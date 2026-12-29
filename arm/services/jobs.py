@@ -3,6 +3,7 @@ Job management services — extracted from arm/ui/json_api.py.
 
 All app.logger calls replaced with standard logging.
 """
+import contextlib
 import os
 import signal
 import subprocess
@@ -452,10 +453,16 @@ def abandon_job(job_id):
     return json_return
 
 
-def terminate_process(pid):
+def terminate_process(pid, timeout=5):
     """
-    Terminates the process associated with a given pid.
+    Terminates the process associated with a given pid, and all of its children.
+
+    makemkvcon, ffmpeg and abcde run as children of the ripper. Stopping only
+    the ripper leaves them running, still reading the disc and writing files
+    for a job that was abandoned.
+
     :param pid: Process ID (int)
+    :param timeout: Seconds to wait after SIGTERM before killing what is left
     :raises: ValueError if access is denied
     """
     if pid is None:
@@ -464,7 +471,16 @@ def terminate_process(pid):
         return
     try:
         job_process = psutil.Process(pid)
-        job_process.terminate()
+        # Collect the children before the parent dies: they get a new parent after that.
+        processes = job_process.children(recursive=True) + [job_process]
+        for process in processes:
+            with contextlib.suppress(psutil.NoSuchProcess):
+                process.terminate()
+        _, alive = psutil.wait_procs(processes, timeout=timeout)
+        for process in alive:
+            log.warning(f"Process {process.pid} did not exit after SIGTERM, killing it.")
+            with contextlib.suppress(psutil.NoSuchProcess):
+                process.kill()
     except psutil.NoSuchProcess:
         message = f"Process id {pid} was not found. Job has already been terminated."
         log.warning(message)

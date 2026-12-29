@@ -47,6 +47,16 @@ class TestArmInfo(unittest.TestCase):
         self.assertEqual(self.arm_info.git_branch, "unknown")
         self.assertEqual(self.arm_info.git_commit, "unknown")
 
+    def test_get_git_commit_when_git_fails(self):
+        """arm_subprocess returns None when git fails. That must not raise:
+        every disc builds an ARMInfo before it rips."""
+        with unittest.mock.patch('arm.ripper.ProcessHandler.arm_subprocess',
+                                 MagicMock(return_value=None)):
+            self.arm_info.get_git_commit()
+
+        self.assertEqual(self.arm_info.git_branch, "unknown")
+        self.assertEqual(self.arm_info.git_commit, "unknown")
+
     def test_get_git_commit_pass(self):
         """
         CHECK "get_git_commit" handles returning correct values
