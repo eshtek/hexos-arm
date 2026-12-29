@@ -31,6 +31,13 @@ UMASK: 0o002
 # For BluRays attempts to extract the title from an XML file on the disc
 GET_VIDEO_TITLE: true
 
+# Look each video disc up in TheDiscDB (https://thediscdb.com), a community database of discs.
+# It knows a disc by a fingerprint of its contents. A match says which film or series the disc
+# holds and which title on it is which episode, so nothing is guessed from the disc's label.
+# One request is made per disc. It carries the fingerprint and nothing else. No key is needed.
+# A disc it doesn't know is identified from its label, as before.
+DISCDB_LOOKUP: true
+
 # ARM dvd crc64 api key
 # This is only needed if you would like to send movies to the database
 ARM_API_KEY: ""

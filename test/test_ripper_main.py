@@ -387,7 +387,7 @@ class TestMainBranching:
         import arm.config.config as cfg
 
         job = self._make_job('dvd', video_type='series')
-        job.tracks = [unittest.mock.MagicMock()]
+        job.tracks = [unittest.mock.MagicMock(episode_number=None)]
         old_job = main_mod.job
         main_mod.job = job
         old_key = cfg.arm_config.get('TVDB_API_KEY')

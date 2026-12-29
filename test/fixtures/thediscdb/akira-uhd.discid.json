@@ -1,0 +1,169 @@
+[
+ {
+  "global_disc_id": "914A94732597A494E088CB31479D86DD86ADDF0D",
+  "format": "UHD",
+  "content_hash": "F748A26D2BF1FEBD491EFA490B9AC6ED",
+  "media": {
+   "title": "Akira",
+   "full_title": "AKIRA",
+   "year": 1988,
+   "type": "Movie",
+   "external_ids": {
+    "tmdb": "149",
+    "imdb": "tt0094625"
+   }
+  },
+  "release": {
+   "slug": "4k--blu-ray-2022",
+   "title": "4K + Blu-ray (2022)",
+   "year": 2022,
+   "region_code": "1",
+   "locale": "en-us",
+   "upc": "704400103612"
+  },
+  "disc": {
+   "slug": "4k-uhd",
+   "name": "4K UHD",
+   "index": 1
+  },
+  "titles": [
+   {
+    "index": 0,
+    "source_file": "00020.mpls",
+    "segment_map": "136",
+    "duration": "0:01:06",
+    "display_size": "372.5 MB",
+    "size": 390647808,
+    "file_name": "Main Menu.mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "Main Menu",
+     "type": "Other",
+     "description": "backdrop"
+    }
+   },
+   {
+    "index": 1,
+    "source_file": "00050.mpls",
+    "segment_map": "0,2,131,132,3",
+    "duration": "0:00:20",
+    "display_size": "8.1 MB",
+    "size": 8515584,
+    "resolution": "2160p"
+   },
+   {
+    "index": 2,
+    "source_file": "00161.mpls",
+    "segment_map": "24,20",
+    "duration": "0:00:05",
+    "display_size": "0.5 MB",
+    "size": 626688,
+    "resolution": "2160p"
+   },
+   {
+    "index": 3,
+    "source_file": "00160.mpls",
+    "segment_map": "25,20",
+    "duration": "0:00:05",
+    "display_size": "1.0 MB",
+    "size": 1105920,
+    "resolution": "2160p"
+   },
+   {
+    "index": 4,
+    "source_file": "00152.mpls",
+    "segment_map": "18,20",
+    "duration": "0:00:05",
+    "display_size": "1.0 MB",
+    "size": 1105920,
+    "resolution": "2160p"
+   },
+   {
+    "index": 5,
+    "source_file": "00157.mpls",
+    "segment_map": "21,20",
+    "duration": "0:00:05",
+    "display_size": "0.5 MB",
+    "size": 626688,
+    "resolution": "2160p"
+   },
+   {
+    "index": 6,
+    "source_file": "00156.mpls",
+    "segment_map": "22,20",
+    "duration": "0:00:05",
+    "display_size": "1.1 MB",
+    "size": 1234944,
+    "resolution": "2160p"
+   },
+   {
+    "index": 7,
+    "source_file": "00800.mpls",
+    "segment_map": "137",
+    "duration": "2:04:19",
+    "display_size": "55.5 GB",
+    "size": 59606464512,
+    "file_name": "Akira (1988) [2160p].mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "Akira",
+     "type": "MainMovie"
+    }
+   },
+   {
+    "index": 8,
+    "source_file": "00165.mpls",
+    "segment_map": "17,20",
+    "duration": "0:00:05",
+    "display_size": "0.5 MB",
+    "size": 595968,
+    "resolution": "2160p"
+   },
+   {
+    "index": 9,
+    "source_file": "00056.mpls",
+    "segment_map": "134,3",
+    "duration": "0:00:05",
+    "display_size": "1.5 MB",
+    "size": 1609728,
+    "resolution": "2160p"
+   },
+   {
+    "index": 10,
+    "source_file": "00135.m2ts",
+    "segment_map": "135",
+    "duration": "0:00:07",
+    "display_size": "28.7 MB",
+    "size": 30105600,
+    "resolution": "2160p"
+   },
+   {
+    "index": 11,
+    "source_file": "00121.m2ts",
+    "segment_map": "121",
+    "duration": "0:00:00",
+    "display_size": "0.0 MB",
+    "size": 6144,
+    "resolution": "2160p"
+   },
+   {
+    "index": 12,
+    "source_file": "00006.m2ts",
+    "segment_map": "6",
+    "duration": "0:00:04",
+    "display_size": "36.5 MB",
+    "size": 38332416,
+    "resolution": "2160p"
+   },
+   {
+    "index": 13,
+    "source_file": "00133.m2ts",
+    "segment_map": "133",
+    "duration": "0:00:05",
+    "display_size": "2.0 MB",
+    "size": 2168832,
+    "resolution": "1080p"
+   }
+  ]
+ }
+]

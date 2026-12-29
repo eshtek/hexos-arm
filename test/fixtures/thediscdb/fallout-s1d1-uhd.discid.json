@@ -1,0 +1,762 @@
+[
+ {
+  "global_disc_id": "4ACCBC102CD21D9D1696FA8B0E4495BE2C9BB099",
+  "format": "UHD",
+  "content_hash": "25B627D5C81EDF83CF461C4033DB1DEF",
+  "media": {
+   "title": "Fallout",
+   "full_title": "Fallout",
+   "year": 2024,
+   "type": "Series",
+   "external_ids": {
+    "tmdb": "106379",
+    "imdb": "tt12637874"
+   }
+  },
+  "release": {
+   "slug": "season-one-4k",
+   "title": "Season One 4K",
+   "year": 2025,
+   "region_code": "1",
+   "locale": "en-us",
+   "upc": "883929838325"
+  },
+  "disc": {
+   "slug": "s01d01",
+   "name": "Season 1, Disc 1",
+   "index": 1
+  },
+  "titles": [
+   {
+    "index": 0,
+    "source_file": "00141.mpls",
+    "segment_map": "58",
+    "duration": "0:01:25",
+    "display_size": "470.1 MB",
+    "size": 493012992,
+    "resolution": "2160p"
+   },
+   {
+    "index": 1,
+    "source_file": "00120.mpls",
+    "segment_map": "59",
+    "duration": "0:01:25",
+    "display_size": "468.5 MB",
+    "size": 491280384,
+    "resolution": "2160p"
+   },
+   {
+    "index": 2,
+    "source_file": "00803.mpls",
+    "segment_map": "68",
+    "duration": "0:53:52",
+    "display_size": "24.9 GB",
+    "size": 26790211584,
+    "file_name": "Fallout.S01.E03.The Head.mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "The Head",
+     "type": "Episode",
+     "season": "1",
+     "episode": "3"
+    }
+   },
+   {
+    "index": 3,
+    "source_file": "00802.mpls",
+    "segment_map": "57",
+    "duration": "1:02:36",
+    "display_size": "28.9 GB",
+    "size": 31082194944,
+    "file_name": "Fallout.S01.E02.The Target.mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "The Target",
+     "type": "Episode",
+     "season": "1",
+     "episode": "2"
+    }
+   },
+   {
+    "index": 4,
+    "source_file": "00801.mpls",
+    "segment_map": "56",
+    "duration": "1:11:33",
+    "display_size": "33.1 GB",
+    "size": 35646842880,
+    "file_name": "Fallout.S01.E01.The End.mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "The End",
+     "type": "Episode",
+     "season": "1",
+     "episode": "1"
+    }
+   },
+   {
+    "index": 5,
+    "source_file": "00050.mpls",
+    "segment_map": "61,1,69",
+    "duration": "0:00:20",
+    "display_size": "4.7 MB",
+    "size": 5025792,
+    "resolution": "2160p"
+   },
+   {
+    "index": 6,
+    "source_file": "00010.mpls",
+    "segment_map": "12",
+    "duration": "0:00:05",
+    "display_size": "0.1 MB",
+    "size": 141312,
+    "resolution": "2160p"
+   },
+   {
+    "index": 7,
+    "source_file": "00055.mpls",
+    "segment_map": "4,10,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52",
+    "duration": "0:05:40",
+    "display_size": "586.0 MB",
+    "size": 614492160,
+    "resolution": "2160p"
+   },
+   {
+    "index": 8,
+    "source_file": "00017.mpls",
+    "segment_map": "53,3",
+    "duration": "0:00:08",
+    "display_size": "14.6 MB",
+    "size": 15353856,
+    "resolution": "2160p"
+   },
+   {
+    "index": 9,
+    "source_file": "00054.mpls",
+    "segment_map": "2,6,7",
+    "duration": "0:00:30",
+    "display_size": "50.6 MB",
+    "size": 53078016,
+    "resolution": "2160p"
+   },
+   {
+    "index": 10,
+    "source_file": "00053.mpls",
+    "segment_map": "13,16,18,19,20",
+    "duration": "0:00:50",
+    "display_size": "78.7 MB",
+    "size": 82587648,
+    "resolution": "2160p"
+   },
+   {
+    "index": 11,
+    "source_file": "00201.mpls",
+    "segment_map": "56",
+    "duration": "1:11:33",
+    "display_size": "33.1 GB",
+    "size": 35646842880,
+    "file_name": "Fallout.S01.E01.The End (With Commentary).mkv",
+    "resolution": "2160p",
+    "item": {
+     "title": "The End (With Commentary)",
+     "type": "Episode",
+     "season": "1",
+     "episode": "1"
+    }
+   },
+   {
+    "index": 12,
+    "source_file": "00052.mpls",
+    "segment_map": "0,54,5",
+    "duration": "0:00:20",
+    "display_size": "55.8 MB",
+    "size": 58589184,
+    "resolution": "2160p"
+   },
+   {
+    "index": 13,
+    "source_file": "00059.m2ts",
+    "segment_map": "59",
+    "duration": "0:01:25",
+    "display_size": "468.5 MB",
+    "size": 491280384,
+    "resolution": "2160p"
+   },
+   {
+    "index": 14,
+    "source_file": "00058.m2ts",
+    "segment_map": "58",
+    "duration": "0:01:25",
+    "display_size": "470.1 MB",
+    "size": 493012992,
+    "resolution": "2160p"
+   },
+   {
+    "index": 15,
+    "source_file": "00008.m2ts",
+    "segment_map": "8",
+    "duration": "0:00:07",
+    "display_size": "7.4 MB",
+    "size": 7815168,
+    "resolution": "2160p"
+   },
+   {
+    "index": 16,
+    "source_file": "00015.m2ts",
+    "segment_map": "15",
+    "duration": "0:00:10",
+    "display_size": "0.7 MB",
+    "size": 792576,
+    "resolution": "2160p"
+   },
+   {
+    "index": 17,
+    "source_file": "00055.m2ts",
+    "segment_map": "55",
+    "duration": "0:00:07",
+    "display_size": "0.3 MB",
+    "size": 417792,
+    "resolution": "2160p"
+   },
+   {
+    "index": 18,
+    "source_file": "00054.m2ts",
+    "segment_map": "54",
+    "duration": "0:00:10",
+    "display_size": "31.5 MB",
+    "size": 33067008,
+    "resolution": "2160p"
+   },
+   {
+    "index": 19,
+    "source_file": "00000.m2ts",
+    "segment_map": "0",
+    "duration": "0:00:10",
+    "display_size": "24.3 MB",
+    "size": 25509888,
+    "resolution": "2160p"
+   },
+   {
+    "index": 20,
+    "source_file": "00053.m2ts",
+    "segment_map": "53",
+    "duration": "0:00:04",
+    "display_size": "8.7 MB",
+    "size": 9209856,
+    "resolution": "2160p"
+   },
+   {
+    "index": 21,
+    "source_file": "00003.m2ts",
+    "segment_map": "3",
+    "duration": "0:00:04",
+    "display_size": "5.8 MB",
+    "size": 6144000,
+    "resolution": "2160p"
+   },
+   {
+    "index": 22,
+    "source_file": "00014.m2ts",
+    "segment_map": "14",
+    "duration": "0:00:10",
+    "display_size": "0.8 MB",
+    "size": 921600,
+    "resolution": "2160p"
+   },
+   {
+    "index": 23,
+    "source_file": "00064.m2ts",
+    "segment_map": "64",
+    "duration": "0:00:19",
+    "display_size": "22.6 MB",
+    "size": 23715840,
+    "resolution": "2160p"
+   },
+   {
+    "index": 24,
+    "source_file": "00012.m2ts",
+    "segment_map": "12",
+    "duration": "0:00:05",
+    "display_size": "0.1 MB",
+    "size": 141312,
+    "resolution": "2160p"
+   },
+   {
+    "index": 25,
+    "source_file": "00052.m2ts",
+    "segment_map": "52",
+    "duration": "0:00:10",
+    "display_size": "19.1 MB",
+    "size": 20121600,
+    "resolution": "2160p"
+   },
+   {
+    "index": 26,
+    "source_file": "00051.m2ts",
+    "segment_map": "51",
+    "duration": "0:00:10",
+    "display_size": "18.2 MB",
+    "size": 19181568,
+    "resolution": "2160p"
+   },
+   {
+    "index": 27,
+    "source_file": "00050.m2ts",
+    "segment_map": "50",
+    "duration": "0:00:10",
+    "display_size": "15.3 MB",
+    "size": 16091136,
+    "resolution": "2160p"
+   },
+   {
+    "index": 28,
+    "source_file": "00049.m2ts",
+    "segment_map": "49",
+    "duration": "0:00:10",
+    "display_size": "15.5 MB",
+    "size": 16300032,
+    "resolution": "2160p"
+   },
+   {
+    "index": 29,
+    "source_file": "00048.m2ts",
+    "segment_map": "48",
+    "duration": "0:00:10",
+    "display_size": "11.5 MB",
+    "size": 12091392,
+    "resolution": "2160p"
+   },
+   {
+    "index": 30,
+    "source_file": "00047.m2ts",
+    "segment_map": "47",
+    "duration": "0:00:10",
+    "display_size": "16.7 MB",
+    "size": 17608704,
+    "resolution": "2160p"
+   },
+   {
+    "index": 31,
+    "source_file": "00046.m2ts",
+    "segment_map": "46",
+    "duration": "0:00:10",
+    "display_size": "17.8 MB",
+    "size": 18751488,
+    "resolution": "2160p"
+   },
+   {
+    "index": 32,
+    "source_file": "00045.m2ts",
+    "segment_map": "45",
+    "duration": "0:00:10",
+    "display_size": "21.5 MB",
+    "size": 22646784,
+    "resolution": "2160p"
+   },
+   {
+    "index": 33,
+    "source_file": "00044.m2ts",
+    "segment_map": "44",
+    "duration": "0:00:10",
+    "display_size": "18.9 MB",
+    "size": 19845120,
+    "resolution": "2160p"
+   },
+   {
+    "index": 34,
+    "source_file": "00043.m2ts",
+    "segment_map": "43",
+    "duration": "0:00:10",
+    "display_size": "15.4 MB",
+    "size": 16164864,
+    "resolution": "2160p"
+   },
+   {
+    "index": 35,
+    "source_file": "00042.m2ts",
+    "segment_map": "42",
+    "duration": "0:00:10",
+    "display_size": "17.7 MB",
+    "size": 18653184,
+    "resolution": "2160p"
+   },
+   {
+    "index": 36,
+    "source_file": "00041.m2ts",
+    "segment_map": "41",
+    "duration": "0:00:10",
+    "display_size": "17.2 MB",
+    "size": 18051072,
+    "resolution": "2160p"
+   },
+   {
+    "index": 37,
+    "source_file": "00040.m2ts",
+    "segment_map": "40",
+    "duration": "0:00:10",
+    "display_size": "16.9 MB",
+    "size": 17731584,
+    "resolution": "2160p"
+   },
+   {
+    "index": 38,
+    "source_file": "00039.m2ts",
+    "segment_map": "39",
+    "duration": "0:00:10",
+    "display_size": "18.6 MB",
+    "size": 19593216,
+    "resolution": "2160p"
+   },
+   {
+    "index": 39,
+    "source_file": "00038.m2ts",
+    "segment_map": "38",
+    "duration": "0:00:10",
+    "display_size": "14.0 MB",
+    "size": 14770176,
+    "resolution": "2160p"
+   },
+   {
+    "index": 40,
+    "source_file": "00037.m2ts",
+    "segment_map": "37",
+    "duration": "0:00:10",
+    "display_size": "19.6 MB",
+    "size": 20613120,
+    "resolution": "2160p"
+   },
+   {
+    "index": 41,
+    "source_file": "00036.m2ts",
+    "segment_map": "36",
+    "duration": "0:00:10",
+    "display_size": "16.3 MB",
+    "size": 17154048,
+    "resolution": "2160p"
+   },
+   {
+    "index": 42,
+    "source_file": "00035.m2ts",
+    "segment_map": "35",
+    "duration": "0:00:10",
+    "display_size": "19.7 MB",
+    "size": 20717568,
+    "resolution": "2160p"
+   },
+   {
+    "index": 43,
+    "source_file": "00034.m2ts",
+    "segment_map": "34",
+    "duration": "0:00:10",
+    "display_size": "19.8 MB",
+    "size": 20858880,
+    "resolution": "2160p"
+   },
+   {
+    "index": 44,
+    "source_file": "00033.m2ts",
+    "segment_map": "33",
+    "duration": "0:00:10",
+    "display_size": "14.5 MB",
+    "size": 15298560,
+    "resolution": "2160p"
+   },
+   {
+    "index": 45,
+    "source_file": "00032.m2ts",
+    "segment_map": "32",
+    "duration": "0:00:10",
+    "display_size": "13.0 MB",
+    "size": 13719552,
+    "resolution": "2160p"
+   },
+   {
+    "index": 46,
+    "source_file": "00031.m2ts",
+    "segment_map": "31",
+    "duration": "0:00:10",
+    "display_size": "17.5 MB",
+    "size": 18419712,
+    "resolution": "2160p"
+   },
+   {
+    "index": 47,
+    "source_file": "00030.m2ts",
+    "segment_map": "30",
+    "duration": "0:00:10",
+    "display_size": "17.4 MB",
+    "size": 18345984,
+    "resolution": "2160p"
+   },
+   {
+    "index": 48,
+    "source_file": "00029.m2ts",
+    "segment_map": "29",
+    "duration": "0:00:10",
+    "display_size": "13.5 MB",
+    "size": 14217216,
+    "resolution": "2160p"
+   },
+   {
+    "index": 49,
+    "source_file": "00028.m2ts",
+    "segment_map": "28",
+    "duration": "0:00:10",
+    "display_size": "17.9 MB",
+    "size": 18800640,
+    "resolution": "2160p"
+   },
+   {
+    "index": 50,
+    "source_file": "00027.m2ts",
+    "segment_map": "27",
+    "duration": "0:00:10",
+    "display_size": "14.9 MB",
+    "size": 15642624,
+    "resolution": "2160p"
+   },
+   {
+    "index": 51,
+    "source_file": "00025.m2ts",
+    "segment_map": "25",
+    "duration": "0:00:10",
+    "display_size": "18.7 MB",
+    "size": 19611648,
+    "resolution": "2160p"
+   },
+   {
+    "index": 52,
+    "source_file": "00024.m2ts",
+    "segment_map": "24",
+    "duration": "0:00:10",
+    "display_size": "21.9 MB",
+    "size": 23046144,
+    "resolution": "2160p"
+   },
+   {
+    "index": 53,
+    "source_file": "00023.m2ts",
+    "segment_map": "23",
+    "duration": "0:00:10",
+    "display_size": "17.5 MB",
+    "size": 18413568,
+    "resolution": "2160p"
+   },
+   {
+    "index": 54,
+    "source_file": "00022.m2ts",
+    "segment_map": "22",
+    "duration": "0:00:10",
+    "display_size": "21.4 MB",
+    "size": 22523904,
+    "resolution": "2160p"
+   },
+   {
+    "index": 55,
+    "source_file": "00021.m2ts",
+    "segment_map": "21",
+    "duration": "0:00:10",
+    "display_size": "18.3 MB",
+    "size": 19273728,
+    "resolution": "2160p"
+   },
+   {
+    "index": 56,
+    "source_file": "00010.m2ts",
+    "segment_map": "10",
+    "duration": "0:00:10",
+    "display_size": "15.6 MB",
+    "size": 16447488,
+    "resolution": "2160p"
+   },
+   {
+    "index": 57,
+    "source_file": "00004.m2ts",
+    "segment_map": "4",
+    "duration": "0:00:10",
+    "display_size": "15.5 MB",
+    "size": 16287744,
+    "resolution": "2160p"
+   },
+   {
+    "index": 58,
+    "source_file": "00009.m2ts",
+    "segment_map": "9",
+    "duration": "0:00:07",
+    "display_size": "2.3 MB",
+    "size": 2512896,
+    "resolution": "2160p"
+   },
+   {
+    "index": 59,
+    "source_file": "00011.m2ts",
+    "segment_map": "11",
+    "duration": "0:00:12",
+    "display_size": "96.0 MB",
+    "size": 100718592,
+    "resolution": "2160p"
+   },
+   {
+    "index": 60,
+    "source_file": "00020.m2ts",
+    "segment_map": "20",
+    "duration": "0:00:10",
+    "display_size": "17.9 MB",
+    "size": 18812928,
+    "resolution": "2160p"
+   },
+   {
+    "index": 61,
+    "source_file": "00019.m2ts",
+    "segment_map": "19",
+    "duration": "0:00:10",
+    "display_size": "13.7 MB",
+    "size": 14456832,
+    "resolution": "2160p"
+   },
+   {
+    "index": 62,
+    "source_file": "00018.m2ts",
+    "segment_map": "18",
+    "duration": "0:00:10",
+    "display_size": "17.8 MB",
+    "size": 18714624,
+    "resolution": "2160p"
+   },
+   {
+    "index": 63,
+    "source_file": "00016.m2ts",
+    "segment_map": "16",
+    "duration": "0:00:10",
+    "display_size": "13.5 MB",
+    "size": 14204928,
+    "resolution": "2160p"
+   },
+   {
+    "index": 64,
+    "source_file": "00013.m2ts",
+    "segment_map": "13",
+    "duration": "0:00:10",
+    "display_size": "15.6 MB",
+    "size": 16398336,
+    "resolution": "2160p"
+   },
+   {
+    "index": 65,
+    "source_file": "00026.m2ts",
+    "segment_map": "26",
+    "duration": "0:00:10",
+    "display_size": "16.6 MB",
+    "size": 17498112,
+    "resolution": "2160p"
+   },
+   {
+    "index": 66,
+    "source_file": "00007.m2ts",
+    "segment_map": "7",
+    "duration": "0:00:10",
+    "display_size": "18.9 MB",
+    "size": 19845120,
+    "resolution": "2160p"
+   },
+   {
+    "index": 67,
+    "source_file": "00006.m2ts",
+    "segment_map": "6",
+    "duration": "0:00:10",
+    "display_size": "16.0 MB",
+    "size": 16809984,
+    "resolution": "2160p"
+   },
+   {
+    "index": 68,
+    "source_file": "00002.m2ts",
+    "segment_map": "2",
+    "duration": "0:00:10",
+    "display_size": "15.6 MB",
+    "size": 16422912,
+    "resolution": "2160p"
+   },
+   {
+    "index": 69,
+    "source_file": "00017.m2ts",
+    "segment_map": "17",
+    "duration": "0:00:05",
+    "display_size": "4.9 MB",
+    "size": 5179392,
+    "resolution": "2160p"
+   },
+   {
+    "index": 70,
+    "source_file": "00069.m2ts",
+    "segment_map": "69",
+    "duration": "0:00:00",
+    "display_size": "0.0 MB",
+    "size": 12288,
+    "resolution": "2160p"
+   },
+   {
+    "index": 71,
+    "source_file": "00056.m2ts",
+    "segment_map": "56",
+    "duration": "1:11:33",
+    "display_size": "33.1 GB",
+    "size": 35646842880,
+    "resolution": "2160p"
+   },
+   {
+    "index": 72,
+    "source_file": "00005.m2ts",
+    "segment_map": "5",
+    "duration": "0:00:00",
+    "display_size": "0.0 MB",
+    "size": 12288,
+    "resolution": "2160p"
+   },
+   {
+    "index": 73,
+    "source_file": "00068.m2ts",
+    "segment_map": "68",
+    "duration": "0:53:52",
+    "display_size": "24.9 GB",
+    "size": 26790211584,
+    "resolution": "2160p"
+   },
+   {
+    "index": 74,
+    "source_file": "00057.m2ts",
+    "segment_map": "57",
+    "duration": "1:02:36",
+    "display_size": "28.9 GB",
+    "size": 31082194944,
+    "resolution": "2160p"
+   },
+   {
+    "index": 75,
+    "source_file": "00001.m2ts",
+    "segment_map": "1",
+    "duration": "0:00:10",
+    "display_size": "2.3 MB",
+    "size": 2506752,
+    "resolution": "2160p"
+   },
+   {
+    "index": 76,
+    "source_file": "00061.m2ts",
+    "segment_map": "61",
+    "duration": "0:00:10",
+    "display_size": "2.3 MB",
+    "size": 2506752,
+    "resolution": "2160p"
+   },
+   {
+    "index": 77,
+    "source_file": "00060.m2ts",
+    "segment_map": "60",
+    "duration": "0:00:05",
+    "display_size": "0.3 MB",
+    "size": 356352,
+    "resolution": "2160p"
+   }
+  ]
+ }
+]

@@ -82,6 +82,10 @@ def _auto_flag_tracks(job, mainfeature: bool):
     are enabled.
     """
     enable_tracks_for_main_feature(job, mainfeature)
+    # Copies of an episode or of the film stay off, as they were after the scan.
+    from arm.services import discdb
+    for track in discdb.copies_of_named_titles(job):
+        track.enabled = False
     db.session.flush()
 
 router = APIRouter(prefix="/api/v1", tags=["jobs"], route_class=SessionCleanupRoute)
