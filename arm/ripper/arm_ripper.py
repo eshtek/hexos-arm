@@ -66,7 +66,7 @@ def _post_rip_handoff(job):
     Always publishes JobRipCompleteEvent when the handoff didn't fail.
     """
     import arm.config.config as cfg
-    from arm.ripper.naming import finalize_output
+    from arm.ripper.naming import FinalizeError, finalize_output
 
     transcoder_url = cfg.arm_config.get('TRANSCODER_URL', '')
 
@@ -79,9 +79,17 @@ def _post_rip_handoff(job):
     if not transcoder_url or skip:
         reason = "SKIP_TRANSCODE is enabled" if skip else "No transcoder configured"
         logging.info("%s - finalizing output locally", reason)
-        finalize_output(job)
-        job.status = JobState.SUCCESS.value
+        try:
+            finalize_output(job)
+            job.status = JobState.SUCCESS.value
+        except FinalizeError as error:
+            # The rip worked but its files are not all in the library. Say so,
+            # and say where they are, instead of reporting a clean rip.
+            job.status = JobState.FAILURE.value
+            job.errors = str(error)
         db.session.commit()
+        if job.status == JobState.FAILURE.value:
+            _publish_job_failed(job, phase="rip")
     else:
         # Hand off to transcoder. transcoder_notify returns False on any
         # transport failure, non-2xx response, or auth failure - it logs

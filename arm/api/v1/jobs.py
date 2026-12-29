@@ -1274,8 +1274,8 @@ def skip_and_finalize(job_id: int):
             status_code=409,
         )
 
+    from arm.ripper.naming import FinalizeError, finalize_output
     try:
-        from arm.ripper.naming import finalize_output
         finalize_output(job)
         job.status = JobState.SUCCESS.value
         notification = Notifications(
@@ -1285,6 +1285,13 @@ def skip_and_finalize(job_id: int):
         db.session.add(notification)
         db.session.commit()
         return {"success": True, "message": "Job finalized without transcoding"}
+    except FinalizeError as exc:
+        # Nothing is lost: the files that could not be filed are still in the
+        # raw folder. The job stays as it was, so the owner can clear the
+        # clash and try again.
+        db.session.rollback()
+        logging.error("skip-and-finalize could not file job %s: %s", job_id, exc)
+        return JSONResponse({"success": False, "error": str(exc)}, status_code=409)
     except Exception as exc:
         db.session.rollback()
         logging.error("skip-and-finalize failed for job %s: %s", job_id, exc)

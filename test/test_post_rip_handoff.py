@@ -182,3 +182,28 @@ def test_global_skip_used_when_per_job_is_none(
 
     mock_finalize.assert_called_once_with(mock_job)
     assert mock_job.status == JobState.SUCCESS.value
+
+
+@patch("arm.ripper.arm_ripper._publish_job_failed")
+@patch("arm.ripper.arm_ripper.publish_event")
+@patch("arm.ripper.naming.finalize_output")
+@patch("arm.ripper.arm_ripper.db")
+@patch("arm.config.config.arm_config", {"TRANSCODER_URL": "", "SKIP_TRANSCODE": False})
+def test_files_that_could_not_be_filed_fail_the_job_and_say_where_they_are(
+    mock_db, mock_finalize, mock_publish, mock_failed, mock_job,
+):
+    """A rip whose files stay in the raw folder is not reported as a clean rip."""
+    from arm.ripper.naming import FinalizeError
+
+    mock_finalize.side_effect = FinalizeError(
+        ["/library/Akira (1988)/Akira (1988).mkv already exists, so B1_t00.mkv was not moved"],
+        "/raw/guid",
+    )
+
+    _post_rip_handoff(mock_job)
+
+    assert mock_job.status == JobState.FAILURE.value
+    assert "already exists" in mock_job.errors
+    assert "/raw/guid" in mock_job.errors
+    mock_failed.assert_called_once_with(mock_job, phase="rip")
+    mock_publish.assert_not_called()  # no "rip complete" beside the failure

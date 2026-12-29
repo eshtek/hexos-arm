@@ -447,14 +447,48 @@ def validate_pattern(pattern):
 # ======================================================================
 
 
-def _move_track(track, raw_path, final_dir, rendered_map):
-    """Move a single track file to its final rendered destination.
+class FinalizeError(Exception):
+    """Some ripped files could not be filed. They are still in the raw folder."""
 
-    Returns True if the file was moved, False if skipped.
+    def __init__(self, problems, raw_path):
+        self.problems = list(problems)
+        self.raw_path = raw_path
+        super().__init__(
+            "; ".join(self.problems) + f". The ripped files are still in {raw_path}"
+        )
+
+
+def _move_no_overwrite(src, dest, problems):
+    """Move src to dest unless something is already there.
+
+    shutil.move replaces an existing file and nests into an existing
+    directory, so an earlier rip under the same name would be lost.
+    Anything at the destination, a broken link included, counts as taken.
     """
     import shutil
 
-    if not track.filename:
+    if os.path.lexists(dest):
+        problems.append(f"{dest} already exists, so {os.path.basename(src)} was not moved")
+        return False
+    shutil.move(src, dest)
+    return True
+
+
+def _move_track(track, raw_path, final_dir, rendered_map, job_folder=None, problems=None):
+    """Move a single track file to its final rendered destination.
+
+    Returns True if the file was moved, False if skipped. A ripped track
+    with no file name, and a destination that is taken, are added to
+    ``problems``. A track whose file isn't in the raw folder is skipped
+    without one: MakeMKV renumbers its output, and one title that failed
+    doesn't fail the disc.
+    """
+    if problems is None:
+        problems = []
+
+    if not track.filename or not track.filename.strip():
+        if getattr(track, 'ripped', False):
+            problems.append(f"track {track.track_number} was ripped but has no file name")
         return False
     src = os.path.join(raw_path, track.filename)
     if not os.path.isfile(src):
@@ -469,22 +503,27 @@ def _move_track(track, raw_path, final_dir, rendered_map):
     else:
         dest_name = track.filename
 
+    # final_dir already ends in the job's own folder. Only a track that
+    # renders a different folder (another movie on the same disc) gets a
+    # folder of its own under it.
     rendered_folder = r.get("rendered_folder", '')
-    dest_dir = os.path.join(final_dir, rendered_folder) if rendered_folder else final_dir
+    if rendered_folder and rendered_folder != job_folder:
+        dest_dir = os.path.join(final_dir, rendered_folder)
+    else:
+        dest_dir = final_dir
 
     os.makedirs(dest_dir, exist_ok=True)
-    shutil.move(src, os.path.join(dest_dir, dest_name))
-    return True
+    return _move_no_overwrite(src, os.path.join(dest_dir, dest_name), problems)
 
 
-def _move_untracked_mkvs(raw_path, final_dir, job, config_dict):
+def _move_untracked_mkvs(raw_path, final_dir, job, config_dict, problems=None):
     """Fallback: move all MKV files using the job-level rendered title.
 
     Used when no track records matched (e.g. single-title disc).
     Returns the number of files moved.
     """
-    import shutil
-
+    if problems is None:
+        problems = []
     moved = 0
     rendered_title = render_title(job, config_dict)
     mkv_files = sorted(f for f in os.listdir(raw_path) if f.lower().endswith('.mkv'))
@@ -495,9 +534,27 @@ def _move_untracked_mkvs(raw_path, final_dir, job, config_dict):
             dest_name = f"{base}.mkv" if len(mkv_files) == 1 else f"{base} - {i + 1}.mkv"
         else:
             dest_name = fname
-        shutil.move(os.path.join(raw_path, fname), os.path.join(final_dir, dest_name))
-        moved += 1
+        if _move_no_overwrite(os.path.join(raw_path, fname), os.path.join(final_dir, dest_name), problems):
+            moved += 1
     return moved
+
+
+def _final_dir_for(job):
+    """The folder this job's files go to.
+
+    The rip picks a folder up front and stores it in job.path, with a suffix
+    when a folder of that name was already taken. That choice is kept as long
+    as the job still renders the same folder. When the title was corrected
+    during the rip, the folder for the new title is used.
+    """
+    fresh = job.build_final_path()
+    chosen = getattr(job, 'path', None)
+    if (
+        isinstance(chosen, str) and chosen and os.path.isdir(chosen)
+        and (chosen == fresh or chosen.startswith(fresh + "_"))
+    ):
+        return chosen
+    return fresh
 
 
 def _cleanup_empty_dir(path):
@@ -515,6 +572,10 @@ def finalize_output(job):
     Used when the transcoder is disabled - ARM handles final naming directly.
     Renders folder/file names via the naming engine, moves files, updates
     job.path, and cleans up the empty work directory.
+
+    Raises FinalizeError when a file could not be filed: its destination is
+    taken, a ripped track has no file, or nothing was moved at all. Files
+    that could be moved are moved first, and nothing is deleted.
     """
     from arm.database import db
     import arm.config.config as cfg
@@ -526,22 +587,40 @@ def finalize_output(job):
         return
 
     config_dict = cfg.arm_config if hasattr(cfg, 'arm_config') else None
-    final_dir = job.build_final_path()
+    final_dir = _final_dir_for(job)
     os.makedirs(final_dir, exist_ok=True)
 
     rendered = render_all_tracks(job, config_dict)
     rendered_map = {r["track_number"]: r for r in rendered}
+    try:
+        job_folder = render_folder(job, config_dict)
+    except Exception:
+        job_folder = None
 
-    moved_count = sum(1 for t in job.tracks if _move_track(t, raw_path, final_dir, rendered_map))
+    problems = []
+    moved_count = sum(
+        1 for t in job.tracks
+        if _move_track(t, raw_path, final_dir, rendered_map, job_folder, problems)
+    )
 
-    if moved_count == 0:
-        moved_count = _move_untracked_mkvs(raw_path, final_dir, job, config_dict)
+    if moved_count == 0 and not problems:
+        moved_count = _move_untracked_mkvs(raw_path, final_dir, job, config_dict, problems)
 
     if moved_count > 0:
         job.path = final_dir
         db.session.commit()
         _cleanup_empty_dir(raw_path)
         logging.info("finalize_output: moved %d files to %s", moved_count, final_dir)
-    else:
-        logging.warning("finalize_output: no files moved for job %s from %s",
-                        getattr(job, 'job_id', '?'), raw_path)
+        if os.path.isdir(raw_path):
+            left = sorted(f for f in os.listdir(raw_path) if f.lower().endswith('.mkv'))
+            if left and not problems:
+                logging.warning(
+                    "finalize_output: %d file(s) matched no track and stay in %s: %s",
+                    len(left), raw_path, ", ".join(left[:10]),
+                )
+    elif not problems:
+        problems.append("no files were moved")
+
+    if problems:
+        logging.error("finalize_output: job %s: %s", getattr(job, 'job_id', '?'), "; ".join(problems))
+        raise FinalizeError(problems, raw_path)
