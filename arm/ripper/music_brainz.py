@@ -3,12 +3,37 @@
 
 import logging
 import re
+import socket
+from contextlib import contextmanager
+
 import musicbrainzngs as mb
 from discid import read, Disc
 
 import arm.config.config as cfg
 from arm.database import db
 from arm.ripper import utils as u
+
+
+# Seconds to wait on a MusicBrainz or Cover Art Archive connection before giving up.
+MUSICBRAINZ_TIMEOUT = 30
+
+
+@contextmanager
+def musicbrainz_timeout():
+    """Apply MUSICBRAINZ_TIMEOUT to the musicbrainzngs calls made inside the block.
+
+    musicbrainzngs opens its connections with urllib and passes no timeout, so
+    a stalled connection would hold the job, and the drive, for good. It has no
+    timeout option of its own, so the default socket timeout is set for the
+    block and put back afterwards. The ripper runs one job per process and
+    makes these calls from its main thread, so nothing else sees the change.
+    """
+    previous = socket.getdefaulttimeout()
+    socket.setdefaulttimeout(MUSICBRAINZ_TIMEOUT)
+    try:
+        yield
+    finally:
+        socket.setdefaulttimeout(previous)
 
 
 def main(disc):
@@ -143,7 +168,8 @@ def get_disc_info(job, discid: str) -> str:
 
     # Get CD info from musicbrainz and catch any errors
     try:
-        disc_info = mb.get_releases_by_discid(discid, includes=['artist-credits', 'recordings'])
+        with musicbrainz_timeout():
+            disc_info = mb.get_releases_by_discid(discid, includes=['artist-credits', 'recordings'])
         logging.debug(f"discid: [{discid}]")
         # Debugging, will dump the entire xml/json data from musicbrainz
         # logging.debug(f"disc_info: {disc_info}")
@@ -369,7 +395,8 @@ def get_title(discid: str, job) -> str:
     # at http://wiki.musicbrainz.org/XML_Web_Service/Rate_Limiting )
     mb.set_useragent("arm", version=str(job.arm_version), contact="https://github.com/automatic-ripping-machine")
     try:
-        disc_info = mb.get_releases_by_discid(discid, includes=['artist-credits'])
+        with musicbrainz_timeout():
+            disc_info = mb.get_releases_by_discid(discid, includes=['artist-credits'])
         logging.debug(f"disc_info: {disc_info}")
         logging.debug(f"discid = {discid}")
         if 'disc' in disc_info:
@@ -449,10 +476,17 @@ def get_cd_art(job, disc_info: str) -> bool:
                 # 400: Releaseid is not a valid UUID
                 # 404: No release exists with an MBID of releaseid
                 # 503: Ratelimit exceeded
-                artlist = mb.get_image_list(first_release_with_artwork['id'])
+                with musicbrainz_timeout():
+                    artlist = mb.get_image_list(first_release_with_artwork['id'])
                 logging.debug(f"artlist: {artlist}")
 
-                for image in artlist["images"]:
+                # The archive lists images in upload order, so the first one can
+                # be a back cover or a booklet page. The front cover goes first.
+                images = sorted(
+                    artlist["images"],
+                    key=lambda img: not (img.get("front") or "Front" in img.get("types", [])),
+                )
+                for image in images:
                     # We dont care if its verified ?
                     if "image" in image:
                         # Merge poster_url into the existing media_metadata_auto
@@ -513,12 +547,21 @@ def process_tracks(job, mb_track_list: list, is_stub=False):
                 track_leng = int(track['recording']['length']) // 1000
         except (ValueError, TypeError):
             logging.error("Failed to find track length")
-        trackno = track.get('number', idx + 1)
+        # The position on the medium is the track number. MusicBrainz's "number"
+        # is only the label printed on the release, such as "A1" on a vinyl
+        # transfer, and int() of that would fail the whole job.
+        try:
+            trackno = int(track.get('position', idx + 1))
+        except (TypeError, ValueError):
+            trackno = idx + 1
+        label = str(track.get('number', trackno))
         if is_stub:
-            song_title = track.get('title', f"Untitled track {trackno}")
+            song_title = track.get('title', f"Untitled track {label}")
         else:
             song_title = track['recording']['title']
-        filename = f"{int(trackno):02d} - {song_title}.flac"
+        if label != str(trackno):
+            logging.debug(f"Track {trackno} is labelled {label} on the release")
+        filename = f"{trackno:02d} - {song_title}.flac"
         u.put_track(job, trackno, track_leng, "n/a", 0.1, False,
                     "MusicBrainz", filename, title=song_title)
 

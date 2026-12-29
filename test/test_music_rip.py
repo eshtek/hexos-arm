@@ -345,7 +345,7 @@ class TestProcessTracks:
         # Check first track
         call_args = mock_put.call_args_list[0][0]
         assert call_args[0] is music_job  # job
-        assert call_args[1] == '1'        # track number
+        assert call_args[1] == 1          # track number
         assert call_args[2] == 68          # length (ms // 1000)
         assert call_args[3] == "n/a"      # aspect
         assert abs(call_args[4] - 0.1) < 0.01  # fps
@@ -853,6 +853,110 @@ class TestMusicBrainzEdgeCases:
             music_brainz.process_tracks(music_job, track_list)
         call_args = mock_put.call_args[0]
         assert call_args[1] == 1  # idx + 1 fallback
+
+    def test_a_track_labelled_with_letters_does_not_fail_the_job(self, music_job):
+        """A vinyl transfer labels its tracks A1, A2, B1. The position is the number."""
+        track_list = [
+            {'number': 'A1', 'position': '1', 'recording': {'title': 'Side A One', 'length': '120000'}},
+            {'number': 'B1', 'position': '2', 'recording': {'title': 'Side B One', 'length': '90000'}},
+            {'number': 'B2', 'recording': {'title': 'No Position', 'length': '60000'}},
+        ]
+        with unittest.mock.patch('arm.ripper.utils.put_track') as mock_put:
+            music_brainz.process_tracks(music_job, track_list)
+
+        calls = [(c[0][1], c[0][7]) for c in mock_put.call_args_list]
+        assert calls == [
+            (1, '01 - Side A One.flac'),
+            (2, '02 - Side B One.flac'),
+            (3, '03 - No Position.flac'),
+        ]
+
+    def test_the_position_on_the_disc_wins_over_a_numeric_label(self, music_job):
+        """A box set can number its tracks across discs: disc two starts at 12.
+        The ripped files are numbered by position on this disc."""
+        track_list = [
+            {'number': '12', 'position': '1', 'recording': {'title': 'Disc Two Opener', 'length': '120000'}},
+            {'number': '13', 'position': '2', 'recording': {'title': 'Disc Two Second', 'length': '90000'}},
+        ]
+        with unittest.mock.patch('arm.ripper.utils.put_track') as mock_put:
+            music_brainz.process_tracks(music_job, track_list)
+
+        assert [(c[0][1], c[0][7]) for c in mock_put.call_args_list] == [
+            (1, '01 - Disc Two Opener.flac'),
+            (2, '02 - Disc Two Second.flac'),
+        ]
+
+    def test_put_track_takes_a_label_that_is_not_a_number(self, music_job):
+        from arm.models.track import Track
+        from arm.ripper.utils import put_track
+
+        put_track(music_job, "A1", 120, "n/a", 0.1, False, "MusicBrainz", "01 - Side A One.flac")
+
+        assert Track.query.filter_by(job_id=music_job.job_id, track_number="A1").count() == 1
+
+    def test_the_front_cover_is_the_poster_even_when_it_was_uploaded_later(self, music_job, mb_disc_response):
+        import json
+        artlist = {'images': [
+            {'image': 'https://coverartarchive.org/release/abc/back.jpg', 'front': False, 'types': ['Back']},
+            {'image': 'https://coverartarchive.org/release/abc/booklet.jpg', 'types': ['Booklet']},
+            {'image': 'https://coverartarchive.org/release/abc/front.jpg', 'front': True, 'types': ['Front']},
+        ]}
+        with unittest.mock.patch.object(mb, 'get_image_list', return_value=artlist), \
+             unittest.mock.patch('arm.ripper.utils.database_updater') as mock_db:
+            assert music_brainz.get_cd_art(music_job, mb_disc_response) is True
+
+        blob = json.loads(mock_db.call_args[0][0]['media_metadata_auto'])
+        assert blob['poster_url'] == 'https://coverartarchive.org/release/abc/front.jpg'
+
+    def test_with_no_front_cover_the_first_image_is_still_used(self, music_job, mb_disc_response):
+        import json
+        artlist = {'images': [
+            {'image': 'https://coverartarchive.org/release/abc/back.jpg', 'types': ['Back']},
+            {'image': 'https://coverartarchive.org/release/abc/booklet.jpg', 'types': ['Booklet']},
+        ]}
+        with unittest.mock.patch.object(mb, 'get_image_list', return_value=artlist), \
+             unittest.mock.patch('arm.ripper.utils.database_updater') as mock_db:
+            assert music_brainz.get_cd_art(music_job, mb_disc_response) is True
+
+        blob = json.loads(mock_db.call_args[0][0]['media_metadata_auto'])
+        assert blob['poster_url'] == 'https://coverartarchive.org/release/abc/back.jpg'
+
+    def test_lookups_run_under_a_socket_timeout_that_is_put_back_afterwards(self, music_job, mb_disc_response):
+        """musicbrainzngs sets no timeout of its own, so a stalled connection would hold the drive."""
+        import socket
+
+        seen = []
+
+        def record(*_args, **_kwargs):
+            seen.append(socket.getdefaulttimeout())
+            return mb_disc_response
+
+        def record_images(*_args, **_kwargs):
+            seen.append(socket.getdefaulttimeout())
+            return {'images': []}
+
+        before = socket.getdefaulttimeout()
+        with unittest.mock.patch.object(mb, 'set_useragent'), \
+             unittest.mock.patch.object(mb, 'get_releases_by_discid', side_effect=record), \
+             unittest.mock.patch.object(mb, 'get_image_list', side_effect=record_images), \
+             unittest.mock.patch('arm.ripper.utils.database_updater'), \
+             unittest.mock.patch('arm.ripper.utils.put_track'):
+            music_brainz.music_brainz("disc-id", music_job)
+            music_brainz.get_title("disc-id", music_job)
+            music_brainz.get_cd_art(music_job, mb_disc_response)
+
+        assert seen and all(t == music_brainz.MUSICBRAINZ_TIMEOUT for t in seen)
+        assert len(seen) >= 3
+        assert socket.getdefaulttimeout() == before
+
+    def test_the_timeout_is_put_back_when_the_lookup_fails(self):
+        import socket
+
+        before = socket.getdefaulttimeout()
+        with pytest.raises(RuntimeError):
+            with music_brainz.musicbrainz_timeout():
+                raise RuntimeError("stalled")
+        assert socket.getdefaulttimeout() == before
 
     def test_get_title_empty_response_returns_not_identified(self, music_job, mb_empty_response):
         """get_title() with no disc/cdstub returns 'not identified'."""
