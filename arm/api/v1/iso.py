@@ -24,10 +24,11 @@ from arm.ripper.import_prescan import (
 )
 from arm.ripper.iso_scan import extract_metadata, validate_iso_path
 from arm.ripper.makemkv import prescan_iso_disc_type
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["iso"])
+router = APIRouter(prefix="/api/v1", tags=["iso"], route_class=SessionCleanupRoute)
 
 # Re-exported for parity with arm.api.v1.folder. Tests may patch
 # `arm.api.v1.iso.auto_disable_short_tracks` or import

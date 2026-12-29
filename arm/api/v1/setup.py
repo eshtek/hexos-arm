@@ -8,10 +8,11 @@ from fastapi.responses import JSONResponse
 import arm.config.config as cfg
 from arm.database import db
 from arm.services.config import arm_db_check
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["setup"])
+router = APIRouter(prefix="/api/v1", tags=["setup"], route_class=SessionCleanupRoute)
 
 
 def _read_version() -> str:

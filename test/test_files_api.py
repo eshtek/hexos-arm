@@ -278,20 +278,33 @@ class TestDbSessionMiddleware:
         cleaned on the same thread that ran the handler. Without this the
         connection pool exhausts after enough distinct threadpool worker
         threads have served requests."""
-        import inspect
-        from fastapi.routing import APIRoute
-        from arm.app import app
+        import importlib
+        import pkgutil
 
+        import arm.api.v1
+        from arm.api.session_cleanup import needs_session_cleanup
+        from arm.app import app  # noqa: F401  (importing the app registers every router)
+
+        routers = []
+        for info in pkgutil.iter_modules(arm.api.v1.__path__):
+            module = importlib.import_module(f"arm.api.v1.{info.name}")
+            if hasattr(module, "router"):
+                routers.append(module.router)
+        assert routers, "found no routers under arm.api.v1"
+
+        checked = 0
         unwrapped = []
-        for route in app.routes:
-            if not isinstance(route, APIRoute):
-                continue
-            if inspect.iscoroutinefunction(route.endpoint):
-                continue
-            if not getattr(route.endpoint, "__arm_session_wrapped__", False):
-                unwrapped.append(route.path)
+        for router in routers:
+            for route in router.routes:
+                endpoint = getattr(route, "endpoint", None)
+                if endpoint is None or not needs_session_cleanup(endpoint):
+                    continue
+                checked += 1
+                if not getattr(endpoint, "__arm_session_wrapped__", False):
+                    unwrapped.append(route.path)
 
+        assert checked, "found no sync endpoints to check"
         assert not unwrapped, (
-            "Every sync endpoint must be wrapped by _install_session_cleanup "
+            "Every sync endpoint must be wrapped by SessionCleanupRoute "
             f"to prevent the connection pool leak. Unwrapped: {unwrapped[:5]}"
         )

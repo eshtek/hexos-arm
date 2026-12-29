@@ -7,10 +7,11 @@ from fastapi import APIRouter
 from arm.database import db
 from arm.models.notifications import Notifications
 from arm.services import jobs as svc_jobs
+from arm.api.session_cleanup import SessionCleanupRoute
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["notifications"])
+router = APIRouter(prefix="/api/v1", tags=["notifications"], route_class=SessionCleanupRoute)
 
 
 @router.get('/notifications')
