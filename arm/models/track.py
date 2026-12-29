@@ -114,3 +114,26 @@ def pick_main_feature(job_id):
         )
 
     return min(candidates, key=rank)
+
+
+def enable_tracks_for_main_feature(job, mainfeature: bool):
+    """Turn a job's titles on or off for the main feature setting.
+
+    With the setting on, and a disc that holds one film (a movie that is
+    not marked multi-title), only the main feature stays on. In every other
+    case all titles are on. Returns the main feature when one was picked.
+
+    The caller commits.
+    """
+    from arm.constants import SINGLE_TRACK_VIDEO_TYPES
+
+    one_film = (getattr(job, 'video_type', None) in SINGLE_TRACK_VIDEO_TYPES
+                and not getattr(job, 'multi_title', False))
+    if not (mainfeature and one_film):
+        for track in job.tracks:
+            track.enabled = True
+        return None
+    best = pick_main_feature(job.job_id)
+    for track in job.tracks:
+        track.enabled = best is not None and track.track_id == best.track_id
+    return best

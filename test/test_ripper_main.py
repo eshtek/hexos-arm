@@ -182,6 +182,41 @@ class TestMainBranching:
         finally:
             main_mod.job = old_job
 
+    def test_scanned_titles_are_set_up_for_review_before_the_rip(self):
+        """The main feature setting and the length marks go on between the scan and the rip."""
+        import arm.ripper.main as main_mod
+
+        job = self._make_job('bluray')
+        job.tracks = [unittest.mock.MagicMock()]
+        # A mock drive would hand back a mock retry count, and the scan loop
+        # would run zero times. With no drive the global settings are used.
+        job.drive = None
+        order = []
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('arm.ripper.main.identify.identify'), \
+                 unittest.mock.patch('arm.ripper.main.logger.setup_job_log', return_value='test.log'), \
+                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.utils.notify_entry'), \
+                 unittest.mock.patch('arm.ripper.main.utils.check_for_wait'), \
+                 unittest.mock.patch('arm.ripper.main.log_arm_params'), \
+                 unittest.mock.patch('arm.ripper.main.check_fstab'), \
+                 unittest.mock.patch('arm.ripper.main.arm_ripper.rip_visual_media',
+                                     side_effect=lambda *_: order.append("rip")), \
+                 unittest.mock.patch('arm.ripper.main.makemkv.prep_mkv'), \
+                 unittest.mock.patch('arm.ripper.main.makemkv.prescan_track_info',
+                                     side_effect=lambda *_a, **_k: order.append("scan")), \
+                 unittest.mock.patch('arm.ripper.main.mark_scanned_tracks',
+                                     side_effect=lambda marked: order.append(("mark", marked is job))), \
+                 unittest.mock.patch('arm.ripper.identify._wait_for_drive_ready', return_value=True), \
+                 unittest.mock.patch('pathlib.Path.exists', return_value=True), \
+                 unittest.mock.patch('arm.ripper.main.db'):
+                main_mod.main()
+            assert order == ["scan", ("mark", True), "rip"]
+        finally:
+            main_mod.job = old_job
+
     def test_music_routes_to_music_brainz(self):
         import arm.ripper.main as main_mod
 

@@ -44,6 +44,7 @@ import arm.config.config as cfg  # noqa E402
 from arm.models.config import Config  # noqa: E402
 from arm.models.job import Job, JobState  # noqa: E402
 from arm.models.system_drives import CDS, SystemDrives  # noqa: E402
+from arm.models.track import enable_tracks_for_main_feature  # noqa: E402
 from arm.database import db  # noqa E402
 import arm.constants as constants  # noqa E402
 from arm.notifications import publish_event  # noqa E402
@@ -139,6 +140,34 @@ def check_fstab():
     logging.error("No fstab entry found.  ARM will likely fail.")
 
 
+def mark_scanned_tracks(job):
+    """Set up a job's titles for review, right after the title scan.
+
+    The caller commits.
+    """
+    # The rip skips the scan when the titles are already there, and then
+    # keeps the on and off marks as it finds them. So this is the one
+    # place the main feature setting can take effect on a scanned disc.
+    best = enable_tracks_for_main_feature(job, bool(job.config.MAINFEATURE))
+    if best:
+        logging.info("Main feature only: title %s is on, the others are off", best.track_number)
+    # Stamp process=False + skip_reason on out-of-bounds
+    # tracks so the disc-review widget renders them as 'skip'
+    # before the rip phase decides. arm-ui's
+    # DiscReviewWidget.isFiltered() trusts backend truth
+    # (track.process / skip_reason) per fb08d0a; long-enough
+    # tracks keep process=None and render rippable.
+    try:
+        minlength = int(job.config.MINLENGTH)
+    except (TypeError, ValueError):
+        minlength = 0
+    try:
+        maxlength = int(job.config.MAXLENGTH)
+    except (TypeError, ValueError):
+        maxlength = 99999
+    utils.mark_prescan_filter_state(job, minlength, maxlength)
+
+
 def main():
     """main disc processing function"""
     global log_file
@@ -223,23 +252,7 @@ def main():
                 tracks = list(job.tracks)
                 if len(tracks) == 0:
                     raise RuntimeError("MakeMKV returned 0 titles")
-                for t in tracks:
-                    t.enabled = True
-                # Stamp process=False + skip_reason on out-of-bounds
-                # tracks so the disc-review widget renders them as 'skip'
-                # before the rip phase decides. arm-ui's
-                # DiscReviewWidget.isFiltered() trusts backend truth
-                # (track.process / skip_reason) per fb08d0a; long-enough
-                # tracks keep process=None and render rippable.
-                try:
-                    minlength = int(job.config.MINLENGTH)
-                except (TypeError, ValueError):
-                    minlength = 0
-                try:
-                    maxlength = int(job.config.MAXLENGTH)
-                except (TypeError, ValueError):
-                    maxlength = 99999
-                utils.mark_prescan_filter_state(job, minlength, maxlength)
+                mark_scanned_tracks(job)
                 db.session.commit()
                 logging.info("Pre-scan complete: %d tracks found", len(tracks))
                 break

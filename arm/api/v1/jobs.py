@@ -28,12 +28,11 @@ from sqlalchemy import func, or_
 
 from arm.api.dependencies import require_api_version
 import arm.config.config as cfg
-from arm.constants import SINGLE_TRACK_VIDEO_TYPES
 from arm.database import db
 from arm.enums import AudioFormat, RipMethod, SpeedProfile
 from arm_contracts.enums import Disctype
 from arm.models.job import Job, JobState
-from arm.models.track import Track, pick_main_feature
+from arm.models.track import Track, enable_tracks_for_main_feature
 from arm.models.notifications import Notifications
 from arm.ripper.folder_ripper import rip_folder
 from arm.ripper.iso_ripper import rip_iso
@@ -82,17 +81,7 @@ def _auto_flag_tracks(job, mainfeature: bool):
     multi-title), only the best track is enabled.  Otherwise all tracks
     are enabled.
     """
-    is_single = getattr(job, 'video_type', None) in SINGLE_TRACK_VIDEO_TYPES
-    is_multi = getattr(job, 'multi_title', False)
-    if mainfeature and is_single and not is_multi:
-        for t in job.tracks:
-            t.enabled = False
-        best = pick_main_feature(job.job_id)
-        if best:
-            best.enabled = True
-    else:
-        for t in job.tracks:
-            t.enabled = True
+    enable_tracks_for_main_feature(job, mainfeature)
     db.session.flush()
 
 router = APIRouter(prefix="/api/v1", tags=["jobs"], route_class=SessionCleanupRoute)
