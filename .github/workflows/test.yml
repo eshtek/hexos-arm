@@ -15,14 +15,12 @@ permissions:
 
 jobs:
   ripper:
-    # The ripper image runs Ubuntu 22.04. The rsync on ubuntu-latest (26.04) prints no progress the
-    # helper's tests read, so these run on 24.04.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.14"
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest test/ -v
@@ -36,7 +34,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
       - run: pip install -e . -r requirements-test.txt
       - run: pytest -v
@@ -50,7 +48,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
       - run: pip install -r requirements-test.txt
       - run: pytest tests/ -v
@@ -64,7 +62,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
           cache-dependency-path: components/ui/frontend/package-lock.json
       - run: npm ci
@@ -77,25 +75,88 @@ jobs:
     permissions:
       contents: read
       packages: read
+    services:
+      # Holds a base image built from this change, so the ripper build below can start from it.
+      registry:
+        image: registry:3
+        ports:
+          - 5000:5000
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: See whether this change touches the base image
+        id: base
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          image=ghcr.io/eshtek/hexos-arm-dependencies:latest
+          changed=false
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || ! git diff --quiet "$BEFORE" HEAD -- docker/base; then
+            changed=true
+            image=localhost:5000/hexos-arm-dependencies:test
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: network=host
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the base image
+        if: steps.base.outputs.changed == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: docker/base
+          push: true
+          tags: ${{ steps.base.outputs.image }}
+          cache-from: type=gha,scope=base
+          cache-to: type=gha,scope=base,mode=max
       - name: Build the ripper image
         uses: docker/build-push-action@v7
         with:
           context: .
           build-contexts: contracts=components/contracts
-          push: false
+          build-args: BASE_IMAGE=${{ steps.base.outputs.image }}
+          load: true
+          tags: hexos-arm:test
           cache-from: type=gha,scope=ripper
       - name: Build the UI image
         uses: docker/build-push-action@v7
         with:
           context: components/ui
           build-contexts: contracts=components/contracts
-          push: false
+          load: true
+          tags: hexos-arm-ui:test
           cache-from: type=gha,scope=ui
+      - name: Check the tools the ripper needs are in its image
+        run: |
+          docker run --rm --entrypoint /bin/bash hexos-arm:test -ec '
+            python3 --version
+            python3 -c "import alembic, apprise, bcrypt, discid, fastapi, httpx, musicbrainzngs, netifaces, prettytable, psutil, pydvdid, pyudev, requests, sqlalchemy, structlog, uvicorn, xmltodict, yaml, arm_contracts"
+            makemkvcon 2>&1 | grep -q "Use: makemkvcon"
+            ffmpeg -version | head -1
+            abcde -v | head -1
+            rsync --version | head -1
+            id arm
+          '
+      - name: Start the ripper and the dashboard, and wait for both to answer
+        run: |
+          docker network create arm
+          docker run -d --name ripper --network arm --privileged hexos-arm:test
+          docker run -d --name dashboard --network arm -e ARM_UI_ARM_URL=http://ripper:8080 -p 8888:8888 hexos-arm-ui:test
+          for i in $(seq 1 60); do
+            health=$(docker inspect -f '{{.State.Health.Status}}' ripper)
+            if [ "$health" = healthy ] && curl -fsS http://localhost:8888/api/drives >/dev/null 2>&1; then
+              echo "The ripper is healthy and the dashboard reads its drive list."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "ripper health: $health"
+          docker logs ripper 2>&1 | tail -80
+          docker logs dashboard 2>&1 | tail -40
+          exit 1
