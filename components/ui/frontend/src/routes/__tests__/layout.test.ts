@@ -3,10 +3,9 @@ import { renderComponent, screen, cleanup } from '$lib/test-utils';
 import Layout from '../+layout.svelte';
 import { createRawSnippet } from 'svelte';
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: readable({ url: { pathname: '/' }, params: {} }) };
-});
+vi.mock('$app/state', () => ({
+	page: { url: { pathname: '/' }, params: {} }
+}));
 
 vi.mock('$lib/stores/theme', async () => {
 	const { writable } = await import('svelte/store');

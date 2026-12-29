@@ -11,7 +11,7 @@ const localStorageMock = {
 vi.stubGlobal('localStorage', localStorageMock);
 
 // Mock browser = true so subscription fires
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 beforeEach(() => {
 	localStorageMock.store = {};

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { fetchRoots, fetchDirectory, renameFile, moveFile, deleteFile, createDirectory, fixPermissions } from '$lib/api/files';
 	import type { FileRoot, DirectoryListing, FileEntry } from '$lib/types/api.gen';
 	import { formatBytes, formatDateTime } from '$lib/utils/format';
@@ -410,7 +410,7 @@
 	// React to ?path= query param changes (works for both initial load and in-page nav)
 	let lastParamPath = '';
 	$effect(() => {
-		const paramPath = $page.url.searchParams.get('path');
+		const paramPath = page.url.searchParams.get('path');
 		if (paramPath) {
 			const cleaned = paramPath.replace(/\/+$/, '');
 			if (cleaned !== lastParamPath) {
@@ -422,7 +422,7 @@
 
 	onMount(async () => {
 		await loadRoots();
-		const paramPath = $page.url.searchParams.get('path');
+		const paramPath = page.url.searchParams.get('path');
 		if (paramPath) {
 			currentPath = paramPath.replace(/\/+$/, '');
 			lastParamPath = currentPath;

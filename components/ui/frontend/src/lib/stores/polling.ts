@@ -1,5 +1,5 @@
 import { writable, type Readable } from 'svelte/store';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 export interface PollingStore<T> extends Readable<T> {
 	refresh: () => Promise<void>;

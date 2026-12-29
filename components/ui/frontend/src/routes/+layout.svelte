@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { theme, toggleTheme } from '$lib/stores/theme';
 	import { colorScheme, schemeLocksMode, loadThemesFromApi } from '$lib/stores/colorScheme';
 	import { dashboard } from '$lib/stores/dashboard';
@@ -44,7 +44,7 @@
 		}
 	}
 
-	let isSetupPage = $derived($page.url.pathname.startsWith('/setup'));
+	let isSetupPage = $derived(page.url.pathname.startsWith('/setup'));
 
 	async function toggleRipping() {
 		if (togglingPause) return;
@@ -103,9 +103,9 @@
 				{#each navItems as item}
 					<a
 						href={item.href}
-						data-active={isActive(item.href, $page.url.pathname) || undefined}
+						data-active={isActive(item.href, page.url.pathname) || undefined}
 						class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
-							{isActive(item.href, $page.url.pathname)
+							{isActive(item.href, page.url.pathname)
 								? 'bg-primary-light-bg text-primary-text dark:bg-primary-light-bg-dark/30 dark:text-primary-text-dark'
 								: 'text-gray-700 hover:bg-primary/10 dark:text-gray-300 dark:hover:bg-primary/15'}"
 					>
@@ -322,9 +322,9 @@
 								<a
 									href={item.href}
 									onclick={() => sidebarOpen = false}
-									data-active={isActive(item.href, $page.url.pathname) || undefined}
+									data-active={isActive(item.href, page.url.pathname) || undefined}
 									class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
-										{isActive(item.href, $page.url.pathname)
+										{isActive(item.href, page.url.pathname)
 											? 'bg-primary-light-bg text-primary-text dark:bg-primary-light-bg-dark/30 dark:text-primary-text-dark'
 											: 'text-gray-700 hover:bg-primary/10 dark:text-gray-300 dark:hover:bg-primary/15'}"
 								>

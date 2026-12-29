@@ -1,5 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { fetchThemes, fetchTheme } from '$lib/api/themes';
 
 export interface ColorScheme {

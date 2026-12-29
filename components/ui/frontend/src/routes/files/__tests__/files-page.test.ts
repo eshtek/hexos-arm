@@ -12,12 +12,9 @@ const defaultEntries = [
 	createFileEntry('show.mkv', 2147483648, 'mkv')
 ];
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return {
-		page: readable({ url: new URL('http://localhost/files') })
-	};
-});
+vi.mock('$app/state', () => ({
+	page: { url: new URL('http://localhost/files') }
+}));
 
 vi.mock('$lib/api/files', () => ({
 	fetchRoots: vi.fn(() => Promise.resolve([

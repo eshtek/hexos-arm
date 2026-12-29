@@ -2,10 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderComponent, screen, cleanup, waitFor } from '$lib/test-utils';
 import JobDetailPage from '../[id]/+page.svelte';
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: readable({ params: { id: '1' } }) };
-});
+vi.mock('$app/state', () => ({
+	page: { params: { id: '1' } }
+}));
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn()

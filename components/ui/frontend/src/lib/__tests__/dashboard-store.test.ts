@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('$lib/api/dashboard', () => ({
 	fetchDashboard: vi.fn(() => Promise.resolve({ db_available: true, arm_online: true }))
 }));

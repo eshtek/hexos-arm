@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import StructuredLogViewer from '$lib/components/StructuredLogViewer.svelte';
 	import { fetchStructuredTranscoderLogContent } from '$lib/api/logs';
 
 	let mode = $state<'tail' | 'full'>('tail');
 	let lines = $state(200);
 
-	const filename = $derived($page.params.filename ?? '');
+	const filename = $derived(page.params.filename ?? '');
 </script>
 
 <svelte:head>

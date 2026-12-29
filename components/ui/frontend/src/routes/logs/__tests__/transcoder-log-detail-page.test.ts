@@ -2,12 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderComponent, screen, cleanup } from '$lib/test-utils';
 import TranscoderLogDetailPage from '../transcoder/[filename]/+page.svelte';
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return {
-		page: readable({ params: { filename: 'transcode_001.log' } })
-	};
-});
+vi.mock('$app/state', () => ({
+	page: { params: { filename: 'transcode_001.log' } }
+}));
 
 vi.mock('$lib/api/logs', () => ({
 	fetchStructuredTranscoderLogContent: vi.fn(() => Promise.resolve({ entries: [] })),
