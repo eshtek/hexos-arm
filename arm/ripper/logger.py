@@ -53,6 +53,9 @@ def _json_formatter():
         foreign_pre_chain=_foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            # Without this a logged exception is written as the text
+            # "<traceback object at 0x...>" and the failing line is lost.
+            structlog.processors.format_exc_info,
             structlog.processors.JSONRenderer(),
         ],
     )
@@ -75,6 +78,7 @@ def _syslog_formatter():
         foreign_pre_chain=_foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            structlog.processors.format_exc_info,
             structlog.processors.KeyValueRenderer(),
         ],
     )
