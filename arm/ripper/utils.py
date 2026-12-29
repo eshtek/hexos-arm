@@ -859,14 +859,23 @@ def rip_data(job):
         try:
             shutil.move(incomplete_filename, full_final_file)
         except Exception as error:
-            logging.error(f"Unable to move '{incomplete_filename}' to '{final_path}' - Error: {error}")
+            # The image was read off the disc and is still in the raw folder.
+            # Deleting that folder now would throw away the only copy.
+            err = (f"Unable to move '{incomplete_filename}' to '{final_path}' - Error: {error}. "
+                   f"The ripped image is still at '{incomplete_filename}'")
+            logging.error(err)
+            database_updater({"status": JobState.FAILURE.value, "errors": err}, job)
+            return False
         logging.info("Data rip call successful")
         database_updater({'path': full_final_file}, job)
         success = True
     except subprocess.CalledProcessError as dd_error:
         err = f"Data rip failed with code: {dd_error.returncode}({dd_error.output})"
         logging.error(err)
-        os.unlink(incomplete_filename)
+        try:
+            os.unlink(incomplete_filename)
+        except FileNotFoundError:
+            pass
         args = {"status": JobState.FAILURE.value, "errors": err}
         database_updater(args, job)
     try:
@@ -920,13 +929,14 @@ def put_track(job, t_no, seconds, aspect, fps, mainfeature, source, filename="",
     """
 
     logging.debug(
-        f"Track #{int(t_no):02} Length: {seconds: >4} fps: {float(fps):2.3f} "
+        # t_no is a label and not always a number, so it is never passed to int().
+        f"Track #{str(t_no):>2} Length: {seconds: >4} fps: {float(fps):2.3f} "
         f"aspect: {aspect: >4} Mainfeature: {mainfeature} Source: {source} "
         f"Chapters: {chapters} Size: {filesize}")
 
     job_track = Track(
         job_id=job.job_id,
-        track_number=t_no,
+        track_number=str(t_no),
         length=seconds,
         aspect_ratio=aspect,
         fps=fps,

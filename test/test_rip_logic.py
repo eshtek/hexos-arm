@@ -135,6 +135,74 @@ class TestRipData:
             # Should contain the job_id suffix
             assert f"COLLISION_{sample_job.job_id}.iso" in final_file
 
+    def _data_job(self, sample_job, tmp_path, label):
+        raw = tmp_path / "raw"
+        completed = tmp_path / "completed"
+        raw.mkdir()
+        completed.mkdir()
+        sample_job.disctype = "data"
+        sample_job.label = label
+        sample_job.video_type = "unknown"
+        sample_job.config.RAW_PATH = str(raw)
+        sample_job.config.COMPLETED_PATH = str(completed)
+        return raw, completed
+
+    def test_a_failed_move_keeps_the_ripped_image_and_fails_the_job(self, app_context, sample_job, tmp_path):
+        """The image in the raw folder is the only copy. It must survive a failed move."""
+        from arm.models.job import JobState
+        from arm.ripper.utils import rip_data
+
+        raw, completed = self._data_job(sample_job, tmp_path, "KEEPME")
+        part = raw / "KEEPME" / "KEEPME.part"
+
+        def fake_dd(*_args, **_kwargs):
+            part.write_bytes(b"the whole disc")
+            return b""
+
+        with unittest.mock.patch('arm.ripper.utils.subprocess.check_output', side_effect=fake_dd), \
+             unittest.mock.patch('arm.ripper.utils.shutil.move', side_effect=OSError("No space left on device")):
+            assert rip_data(sample_job) is False
+
+        assert part.read_bytes() == b"the whole disc"
+        assert sample_job.status == JobState.FAILURE.value
+        assert str(part) in sample_job.errors
+        assert "No space left on device" in sample_job.errors
+
+    def test_a_moved_image_is_filed_and_the_raw_folder_is_cleared(self, app_context, sample_job, tmp_path):
+        from arm.ripper.utils import rip_data
+
+        raw, completed = self._data_job(sample_job, tmp_path, "FILED")
+
+        def fake_dd(*_args, **_kwargs):
+            (raw / "FILED" / "FILED.part").write_bytes(b"the whole disc")
+            return b""
+
+        with unittest.mock.patch('arm.ripper.utils.subprocess.check_output', side_effect=fake_dd):
+            assert rip_data(sample_job) is True
+
+        iso = completed / "unidentified" / "FILED" / "FILED.iso"
+        assert iso.read_bytes() == b"the whole disc"
+        assert sample_job.path == str(iso)
+        assert not (raw / "FILED").exists()
+
+    def test_a_failed_read_with_no_partial_file_still_reports_the_read_error(
+        self, app_context, sample_job, tmp_path,
+    ):
+        import subprocess
+        from arm.models.job import JobState
+        from arm.ripper.utils import rip_data
+
+        self._data_job(sample_job, tmp_path, "NOREAD")
+
+        with unittest.mock.patch(
+            'arm.ripper.utils.subprocess.check_output',
+            side_effect=subprocess.CalledProcessError(1, "dd", output=b"read error"),
+        ):
+            assert rip_data(sample_job) is False
+
+        assert sample_job.status == JobState.FAILURE.value
+        assert "Data rip failed" in sample_job.errors
+
 
 class TestSaveDiscPoster:
     """Test save_disc_poster() mount/umount safety (#1664)."""
@@ -515,7 +583,7 @@ class TestMainfeatureSorting:
 
     def test_chapters_beats_longer_duration(self, app_context, sample_job):
         """Track with more chapters should win even if another is longer (#1698)."""
-        from arm.models.track import Track
+        from arm.models.track import pick_main_feature
         _, db = app_context
 
         # Track 1: longer but fewer chapters (Disney obfuscation victim)
@@ -524,90 +592,93 @@ class TestMainfeatureSorting:
         self._create_track(db, sample_job, 2, length=7100, chapters=28, filesize=4_500_000_000)
         db.session.commit()
 
-        best = Track.query.filter_by(job_id=sample_job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc()
-        ).first()
+        best = pick_main_feature(sample_job.job_id)
 
         assert best.track_number == "2"
         assert best.chapters == 28
 
     def test_equal_chapters_falls_back_to_length(self, app_context, sample_job):
         """When chapters are equal, longer track wins (standard non-Disney disc)."""
-        from arm.models.track import Track
+        from arm.models.track import pick_main_feature
         _, db = app_context
 
         self._create_track(db, sample_job, 1, length=7200, chapters=20, filesize=5_000_000_000)
         self._create_track(db, sample_job, 2, length=6000, chapters=20, filesize=4_000_000_000)
         db.session.commit()
 
-        best = Track.query.filter_by(job_id=sample_job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc()
-        ).first()
+        best = pick_main_feature(sample_job.job_id)
 
         assert best.track_number == "1"
         assert best.length == 7200
 
     def test_equal_chapters_and_length_falls_back_to_filesize(self, app_context, sample_job):
         """When chapters and length are equal, bigger file wins."""
-        from arm.models.track import Track
+        from arm.models.track import pick_main_feature
         _, db = app_context
 
         self._create_track(db, sample_job, 1, length=7200, chapters=20, filesize=4_000_000_000)
         self._create_track(db, sample_job, 2, length=7200, chapters=20, filesize=5_000_000_000)
         db.session.commit()
 
-        best = Track.query.filter_by(job_id=sample_job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc()
-        ).first()
+        best = pick_main_feature(sample_job.job_id)
 
         assert best.track_number == "2"
         assert best.filesize == 5_000_000_000
 
     def test_all_equal_falls_back_to_track_number(self, app_context, sample_job):
         """When everything is equal, lowest track number wins."""
-        from arm.models.track import Track
+        from arm.models.track import pick_main_feature
         _, db = app_context
 
         self._create_track(db, sample_job, 3, length=7200, chapters=20, filesize=5_000_000_000)
         self._create_track(db, sample_job, 1, length=7200, chapters=20, filesize=5_000_000_000)
         db.session.commit()
 
-        best = Track.query.filter_by(job_id=sample_job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc()
-        ).first()
+        best = pick_main_feature(sample_job.job_id)
 
         assert best.track_number == "1"
 
     def test_zero_chapters_legacy_fallback(self, app_context, sample_job):
         """Tracks with 0 chapters (legacy data) fall back to length sorting."""
-        from arm.models.track import Track
+        from arm.models.track import pick_main_feature
         _, db = app_context
 
         self._create_track(db, sample_job, 1, length=7200, chapters=0, filesize=0)
         self._create_track(db, sample_job, 2, length=6000, chapters=0, filesize=0)
         db.session.commit()
 
-        best = Track.query.filter_by(job_id=sample_job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc()
-        ).first()
+        best = pick_main_feature(sample_job.job_id)
 
         assert best.track_number == "1"
         assert best.length == 7200
+
+    def test_a_small_extra_with_more_chapters_does_not_beat_the_film(self, app_context, sample_job):
+        """Sizes from a real disc: a 21 minute extra had 52 chapters, the film had 16."""
+        from arm.models.track import pick_main_feature
+        _, db = app_context
+
+        self._create_track(db, sample_job, 3, length=1273, chapters=52, filesize=2_100_000_000)
+        self._create_track(db, sample_job, 0, length=6735, chapters=16, filesize=24_500_000_000)
+        db.session.commit()
+
+        best = pick_main_feature(sample_job.job_id)
+
+        assert best.track_number == "0"
+
+    def test_track_numbers_compare_as_numbers(self, app_context, sample_job):
+        from arm.models.track import pick_main_feature
+        _, db = app_context
+
+        self._create_track(db, sample_job, 10, length=7200, chapters=20, filesize=5_000_000_000)
+        self._create_track(db, sample_job, 2, length=7200, chapters=20, filesize=5_000_000_000)
+        db.session.commit()
+
+        assert pick_main_feature(sample_job.job_id).track_number == "2"
+
+    def test_no_tracks_picks_nothing(self, app_context, sample_job):
+        from arm.models.track import pick_main_feature
+
+        assert pick_main_feature(sample_job.job_id) is None
 
 
 class TestTrackInfoParsing:

@@ -28,6 +28,7 @@ import arm.config.config as cfg
 from arm.constants import SINGLE_TRACK_VIDEO_TYPES
 from arm.enums import RipMethod
 from arm.models import SystemDrives, Track
+from arm.models.track import pick_main_feature
 from arm.models.job import JobState
 from arm.notifications import publish_event
 from arm.ripper import utils
@@ -700,12 +701,7 @@ def makemkv_mkv(job, rawpath):
         if mainfeature and is_single_track_type and not is_multi:
             for t in job.tracks:
                 t.enabled = False
-            best = Track.query.filter_by(job_id=job.job_id).order_by(
-                Track.chapters.desc(),
-                Track.length.desc(),
-                Track.filesize.desc(),
-                Track.track_number.asc()
-            ).first()
+            best = pick_main_feature(job.job_id)
             if best:
                 best.enabled = True
             db.session.commit()
@@ -1492,6 +1488,17 @@ def prep_mkv():
         rc = err.returncode
         output = err.stdout.decode("utf-8") if err.stdout else ""
         if rc == UpdateKeyErrorCodes.URL_ERROR:
+            # The beta key's source (forum.makemkv.com) could not be reached.
+            # That says nothing about the key already in settings.conf, so
+            # the job carries on with it. The saved key state is left as the
+            # last real check found it.
+            if _makemkv_key_present():
+                logging.warning(
+                    "Could not fetch the current MakeMKV beta key from "
+                    "forum.makemkv.com. A key is already in settings.conf, "
+                    "so the job continues with it."
+                )
+                return
             logging.error(
                 "Could not fetch MakeMKV beta key from forum.makemkv.com. "
                 "The server may be unreachable. Set MAKEMKV_PERMA_KEY in "
@@ -1505,6 +1512,23 @@ def prep_mkv():
         db.session.commit()
 
         raise UpdateKeyRunTimeError(rc, cmd, output=output)
+
+
+MAKEMKV_SETTINGS_FILE = "/home/arm/.MakeMKV/settings.conf"
+
+
+def _makemkv_key_present() -> bool:
+    """True when settings.conf already holds a MakeMKV key.
+
+    prep_mkv() uses it to tell a failed refresh of the key (its source
+    site being unreachable) from a key that is missing.
+    """
+    try:
+        with open(MAKEMKV_SETTINGS_FILE) as settings:
+            contents = settings.read()
+    except OSError:
+        return False
+    return re.search(r'app_Key\s*=\s*"[A-Z]-.+"', contents) is not None
 
 
 def progress_log(job):
@@ -1704,9 +1728,6 @@ class MakeMKVOutputChecker:
         """Dispatch processing based on message code."""
         code = self.data.code
 
-        if code == MessageID.RIP_TITLE_ERROR:
-            self.rip_title_error()
-
         if code == MessageID.RIP_COMPLETED:
             return self.zero_saved_files()
 
@@ -1736,14 +1757,6 @@ class MakeMKVOutputChecker:
             logging.critical(self.data.message)
             raise MakeMkvRuntimeError(1, ["RIP_COMPLETED"],
                                       output=f"{saved} titles were saved. See log for more details")
-
-    def rip_title_error(self):
-        """
-        If a single item fails, raise MakeMkvRuntimeError
-        """
-        logging.critical(self.data.message)
-        raise MakeMkvRuntimeError(1, ["RIP_TITLE_ERROR"],
-                                  output=self.data.message)
 
     def read_error(self):
         error_msg = self.data.sprintf[1]

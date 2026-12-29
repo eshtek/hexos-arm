@@ -99,6 +99,39 @@ class TestCheckFstab:
         finally:
             main_mod.job = old_job
 
+    def test_a_missing_fstab_is_skipped(self):
+        """A container has no reason to carry an fstab. Its absence must not fail the rip."""
+        import arm.ripper.main as main_mod
+
+        job = unittest.mock.MagicMock()
+        job.devpath = '/dev/sr0'
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('builtins.open', side_effect=FileNotFoundError("/etc/fstab")), \
+                 unittest.mock.patch('arm.ripper.main.logging') as mock_log:
+                main_mod.check_fstab()
+            mock_log.warning.assert_called_once()
+            mock_log.error.assert_not_called()
+        finally:
+            main_mod.job = old_job
+
+    def test_the_device_path_is_matched_as_text_not_as_a_pattern(self):
+        import arm.ripper.main as main_mod
+
+        job = unittest.mock.MagicMock()
+        job.devpath = '/dev/sr0.'
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('builtins.open', unittest.mock.mock_open(
+                read_data="/dev/sr01 /mnt/sr01 udf defaults 0 0\n"
+            )), unittest.mock.patch('arm.ripper.main.logging') as mock_log:
+                main_mod.check_fstab()
+            mock_log.error.assert_called_once()
+        finally:
+            main_mod.job = old_job
+
 
 class TestMainBranching:
     """Test main() disc type routing."""
@@ -193,6 +226,32 @@ class TestMainBranching:
                  unittest.mock.patch('arm.ripper.main.db'):
                 main_mod.main()
             mock_data.assert_called_once_with(job)
+            # rip_data only records failures, so main() has to record the success.
+            assert job.status == main_mod.JobState.SUCCESS.value
+        finally:
+            main_mod.job = old_job
+
+    def test_a_failed_data_disc_is_not_marked_as_a_success(self):
+        import arm.ripper.main as main_mod
+
+        job = self._make_job('data')
+        old_job = main_mod.job
+        main_mod.job = job
+        try:
+            with unittest.mock.patch('arm.ripper.main.identify.identify'), \
+                 unittest.mock.patch('arm.ripper.main.logger.setup_job_log', return_value='test.log'), \
+                 unittest.mock.patch('arm.ripper.main.utils.job_dupe_check', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.utils.notify_entry'), \
+                 unittest.mock.patch('arm.ripper.main.utils.check_for_wait'), \
+                 unittest.mock.patch('arm.ripper.main.log_arm_params'), \
+                 unittest.mock.patch('arm.ripper.main.check_fstab'), \
+                 unittest.mock.patch('arm.ripper.main.utils.rip_data', return_value=False), \
+                 unittest.mock.patch('arm.ripper.main.publish_event') as mock_publish, \
+                 unittest.mock.patch('arm.ripper.main.db'):
+                main_mod.main()
+            # rip_data records the failure itself. main() must not write a success over it.
+            assert job.status != main_mod.JobState.SUCCESS.value
+            mock_publish.assert_not_called()
         finally:
             main_mod.job = old_job
 

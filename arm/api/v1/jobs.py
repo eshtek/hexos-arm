@@ -33,7 +33,7 @@ from arm.database import db
 from arm.enums import AudioFormat, RipMethod, SpeedProfile
 from arm_contracts.enums import Disctype
 from arm.models.job import Job, JobState
-from arm.models.track import Track
+from arm.models.track import Track, pick_main_feature
 from arm.models.notifications import Notifications
 from arm.ripper.folder_ripper import rip_folder
 from arm.ripper.iso_ripper import rip_iso
@@ -87,12 +87,7 @@ def _auto_flag_tracks(job, mainfeature: bool):
     if mainfeature and is_single and not is_multi:
         for t in job.tracks:
             t.enabled = False
-        best = Track.query.filter_by(job_id=job.job_id).order_by(
-            Track.chapters.desc(),
-            Track.length.desc(),
-            Track.filesize.desc(),
-            Track.track_number.asc(),
-        ).first()
+        best = pick_main_feature(job.job_id)
         if best:
             best.enabled = True
     else:
@@ -1274,8 +1269,8 @@ def skip_and_finalize(job_id: int):
             status_code=409,
         )
 
+    from arm.ripper.naming import FinalizeError, finalize_output
     try:
-        from arm.ripper.naming import finalize_output
         finalize_output(job)
         job.status = JobState.SUCCESS.value
         notification = Notifications(
@@ -1285,6 +1280,13 @@ def skip_and_finalize(job_id: int):
         db.session.add(notification)
         db.session.commit()
         return {"success": True, "message": "Job finalized without transcoding"}
+    except FinalizeError as exc:
+        # Nothing is lost: the files that could not be filed are still in the
+        # raw folder. The job stays as it was, so the owner can clear the
+        # clash and try again.
+        db.session.rollback()
+        logging.error("skip-and-finalize could not file job %s: %s", job_id, exc)
+        return JSONResponse({"success": False, "error": str(exc)}, status_code=409)
     except Exception as exc:
         db.session.rollback()
         logging.error("skip-and-finalize failed for job %s: %s", job_id, exc)

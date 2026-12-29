@@ -81,3 +81,36 @@ class Track(db.Model):
     def __str__(self):
         """Returns a string of the object"""
         return self.__class__.__name__ + ": " + self.track_number
+
+
+# A track this close to the largest one's size can still be the film.
+MAIN_FEATURE_SIZE_SHARE = 0.8
+
+
+def pick_main_feature(job_id):
+    """Pick the track most likely to be the film on a single-title disc.
+
+    Size rules a track out: an extra a tenth of the film's size is not the
+    film, however many chapters it has. Among the tracks close to the largest
+    one, the chapter count decides, because discs with decoy playlists pad
+    them to the film's size but give them few chapters. Length, size and
+    then the lowest track number break ties. Tracks with no size recorded
+    are all kept, so the choice falls to chapters and length.
+    """
+    tracks = Track.query.filter_by(job_id=job_id).all()
+    if not tracks:
+        return None
+    largest = max(t.filesize or 0 for t in tracks)
+    candidates = [t for t in tracks if (t.filesize or 0) >= largest * MAIN_FEATURE_SIZE_SHARE]
+
+    def rank(track):
+        number = str(track.track_number or "")
+        return (
+            -(track.chapters or 0),
+            -(track.length or 0),
+            -(track.filesize or 0),
+            int(number) if number.isdigit() else float("inf"),
+            number,
+        )
+
+    return min(candidates, key=rank)

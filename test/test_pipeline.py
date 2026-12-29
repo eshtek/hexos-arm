@@ -339,7 +339,7 @@ class TestMusicBrainzProcessTracks:
             process_tracks(sample_job, tracks)
             assert mock_put.call_count == 2
             # First track
-            assert mock_put.call_args_list[0][0][1] == '1'
+            assert mock_put.call_args_list[0][0][1] == 1
             assert mock_put.call_args_list[0][0][2] == 240
 
     def test_processes_stub_tracks(self, app_context, sample_job):

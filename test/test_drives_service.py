@@ -353,7 +353,6 @@ class TestSystemDrivesModel:
             result = _tray_status("/dev/sr0")
         assert result is None
 
-    @pytest.mark.xfail(reason="Pre-existing bug: {err:s} format fails for TypeError")
     def test_tray_status_function_typeerror(self):
         from arm.models.system_drives import _tray_status
 
@@ -388,7 +387,6 @@ class TestSystemDrivesModel:
             with pytest.raises(OSError, match="unexpected"):
                 _tray_status("/dev/sr0")
 
-    @pytest.mark.xfail(reason="Pre-existing bug: {err:s} format fails for OSError")
     def test_tray_status_function_ioctl_oserror(self):
         from arm.models.system_drives import _tray_status
 
