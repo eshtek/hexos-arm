@@ -100,6 +100,9 @@ def pick_main_feature(job_id):
     tracks = Track.query.filter_by(job_id=job_id).all()
     if not tracks:
         return None
+    # TheDiscDB may have said which title is the film. A disc with two cuts
+    # has two, and the rules below choose between them.
+    tracks = [t for t in tracks if t.main_feature] or tracks
     largest = max(t.filesize or 0 for t in tracks)
     candidates = [t for t in tracks if (t.filesize or 0) >= largest * MAIN_FEATURE_SIZE_SHARE]
 

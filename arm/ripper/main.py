@@ -148,9 +148,13 @@ def mark_scanned_tracks(job):
     # The rip skips the scan when the titles are already there, and then
     # keeps the on and off marks as it finds them. So this is the one
     # place the main feature setting can take effect on a scanned disc.
+    from arm.services import discdb
+    copies = discdb.apply_to_tracks(job)
     best = enable_tracks_for_main_feature(job, bool(job.config.MAINFEATURE))
     if best:
         logging.info("Main feature only: title %s is on, the others are off", best.track_number)
+    for track in copies:
+        track.enabled = False
     # Stamp process=False + skip_reason on out-of-bounds
     # tracks so the disc-review widget renders them as 'skip'
     # before the rip phase decides. arm-ui's
@@ -265,7 +269,11 @@ def main():
                     logging.warning("Pre-scan failed after %d attempts (will retry during rip): %s", attempt, e)
 
     # For TV series, attempt automatic episode matching via TVDB
-    if job.video_type == "series" and cfg.arm_config.get("TVDB_API_KEY"):
+    # TheDiscDB's episodes are the disc's own. TVDB matching guesses from
+    # running times and would overwrite them.
+    from arm.services import discdb
+    if (job.video_type == "series" and cfg.arm_config.get("TVDB_API_KEY")
+            and not discdb.has_named_episodes(job)):
         try:
             from arm.services.tvdb_sync import match_episodes_sync
             if match_episodes_sync(job):

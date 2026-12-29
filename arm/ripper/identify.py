@@ -321,13 +321,17 @@ def _identify_video_title(job):
     """Run phases 2-5 of video identification."""
     resolve_disc_label(job)
 
-    if job.disctype == "dvd":
-        identify_dvd(job)
-    elif job.disctype in ("bluray", "bluray4k"):
-        identify_bluray(job)
+    # TheDiscDB knows a disc by its contents, so a match there is the disc
+    # itself. Everything below guesses from the disc's label.
+    from arm.services import discdb
+    if not discdb.identify(job, utils.database_updater):
+        if job.disctype == "dvd":
+            identify_dvd(job)
+        elif job.disctype in ("bluray", "bluray4k"):
+            identify_bluray(job)
 
-    if not job.hasnicetitle:
-        _search_metadata(job)
+        if not job.hasnicetitle:
+            _search_metadata(job)
 
     if job.title is None or job.title == "None" or job.title == "":
         _apply_label_as_title(job)

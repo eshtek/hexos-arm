@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime as dt
 from prettytable import PrettyTable
 from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import deferred
 
 from arm.ripper import music_brainz
 from arm.database import db
@@ -164,6 +165,9 @@ class Job(db.Model):
     tvdb_id = db.Column(db.Integer, nullable=True)
     # The ripping session the drive was set to when this job started.
     session_id = db.Column(db.Integer, nullable=True)
+    # What TheDiscDB knows about this disc, as JSON (arm.services.discdb).
+    # Deferred: it lists every title, and job lists have no use for it.
+    disc_match = deferred(db.Column(db.Text, nullable=True))
     guid = db.Column(db.String(36), nullable=False, unique=True, default=lambda: str(uuid.uuid4()))
     ejected = db.Column(db.Boolean)
     updated = db.Column(db.Boolean)

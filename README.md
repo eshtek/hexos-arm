@@ -115,6 +115,8 @@ ARM keeps its data in a SQLite file. To keep it in MariaDB instead, add the `doc
 
 A drive can be set to a session: a named ripping profile such as TV series, Movie with the main feature only, or Disc image. See [docs/sessions.md](docs/sessions.md).
 
+A video disc is looked up in [TheDiscDB](https://thediscdb.com) by a fingerprint of its contents. A disc it knows gets the right title, and each episode on it gets its real number and name. See [docs/thediscdb.md](docs/thediscdb.md).
+
 This pulls versioned images for all three services:
 
 | Service | Image | Default Port |

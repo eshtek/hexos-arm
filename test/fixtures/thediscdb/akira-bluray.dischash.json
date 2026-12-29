@@ -1,0 +1,468 @@
+{
+ "format": "Blu-ray",
+ "content_hash": "288E2675B56BE3DF5007C00842ABD396",
+ "media": {
+  "title": "Akira",
+  "full_title": "AKIRA",
+  "year": 1988,
+  "type": "Movie",
+  "external_ids": {
+   "tmdb": "149",
+   "imdb": "tt0094625"
+  }
+ },
+ "release": {
+  "slug": "4k--blu-ray-2022",
+  "title": "4K + Blu-ray (2022)",
+  "year": 2022,
+  "region_code": "1",
+  "locale": "en-us",
+  "upc": "704400103612"
+ },
+ "disc": {
+  "slug": "blu-ray",
+  "name": "Blu-ray",
+  "index": 2
+ },
+ "titles": [
+  {
+   "index": 0,
+   "source_file": "00029.mpls",
+   "segment_map": "43",
+   "duration": "0:00:08",
+   "display_size": "2.1 MB",
+   "size": 2297856,
+   "file_name": "The Writing on the Wall.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "The Writing on the Wall",
+    "type": "Other",
+    "description": "Slideshow"
+   }
+  },
+  {
+   "index": 1,
+   "source_file": "00030.mpls",
+   "segment_map": "45",
+   "duration": "0:00:27",
+   "display_size": "10.1 MB",
+   "size": 10629120,
+   "file_name": "Glossary.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Glossary",
+    "type": "Other"
+   }
+  },
+  {
+   "index": 2,
+   "source_file": "00001.mpls",
+   "segment_map": "1",
+   "duration": "2:04:26",
+   "display_size": "34.8 GB",
+   "size": 37455065088,
+   "file_name": "Akira (1988) [1080p].mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Akira",
+    "type": "MainMovie"
+   }
+  },
+  {
+   "index": 3,
+   "source_file": "00015.mpls",
+   "segment_map": "18",
+   "duration": "0:19:22",
+   "display_size": "1.6 GB",
+   "size": 1756022784,
+   "file_name": "Akira Sound Clip.mkv",
+   "resolution": "480p",
+   "item": {
+    "title": "Akira Sound Clip",
+    "type": "Featurette"
+   }
+  },
+  {
+   "index": 4,
+   "source_file": "00019.mpls",
+   "segment_map": "22,37",
+   "duration": "0:03:11",
+   "display_size": "478.3 MB",
+   "size": 501571584,
+   "file_name": "Original Trailers.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Original Trailers",
+    "type": "Trailer"
+   }
+  },
+  {
+   "index": 5,
+   "source_file": "00020.mpls",
+   "segment_map": "23,35,36",
+   "duration": "0:01:22",
+   "display_size": "206.2 MB",
+   "size": 216317952,
+   "file_name": "Original Commercials.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Original Commercials",
+    "type": "Trailer"
+   }
+  },
+  {
+   "index": 6,
+   "source_file": "00021.mpls(1)",
+   "segment_map": "25,26,27",
+   "duration": "0:10:40",
+   "display_size": "762.3 MB",
+   "size": 799426560,
+   "file_name": "Restoring Akira.mkv",
+   "resolution": "480p",
+   "item": {
+    "title": "Restoring Akira",
+    "type": "Featurette"
+   }
+  },
+  {
+   "index": 7,
+   "source_file": "00002.m2ts",
+   "segment_map": "2",
+   "duration": "0:00:32",
+   "display_size": "73.0 MB",
+   "size": 76548096,
+   "file_name": "Funimation.com Promo.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Funimation.com Promo",
+    "type": "Other"
+   }
+  },
+  {
+   "index": 8,
+   "source_file": "00004.m2ts",
+   "segment_map": "4",
+   "duration": "0:00:10",
+   "display_size": "22.6 MB",
+   "size": 23703552,
+   "resolution": "1080p"
+  },
+  {
+   "index": 9,
+   "source_file": "00005.m2ts",
+   "segment_map": "5",
+   "duration": "0:00:17",
+   "display_size": "62.5 MB",
+   "size": 65636352,
+   "resolution": "1080p"
+  },
+  {
+   "index": 10,
+   "source_file": "00006.m2ts",
+   "segment_map": "6",
+   "duration": "0:00:08",
+   "display_size": "6.6 MB",
+   "size": 6948864,
+   "resolution": "1080p"
+  },
+  {
+   "index": 11,
+   "source_file": "00007.m2ts",
+   "segment_map": "7",
+   "duration": "0:00:10",
+   "display_size": "15.4 MB",
+   "size": 16152576,
+   "resolution": "1080p"
+  },
+  {
+   "index": 12,
+   "source_file": "00046.m2ts",
+   "segment_map": "46",
+   "duration": "0:00:07",
+   "display_size": "9.9 MB",
+   "size": 10475520,
+   "resolution": "1080p"
+  },
+  {
+   "index": 13,
+   "source_file": "00000.m2ts",
+   "segment_map": "0",
+   "duration": "0:01:14",
+   "display_size": "205.0 MB",
+   "size": 214972416,
+   "file_name": "Backdrop.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Backdrop",
+    "type": "Other",
+    "description": "backdrop"
+   }
+  },
+  {
+   "index": 14,
+   "source_file": "00008.m2ts",
+   "segment_map": "8",
+   "duration": "0:01:27",
+   "display_size": "198.0 MB",
+   "size": 207648768,
+   "file_name": "Aquarion Evol Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Aquarion Evol Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 15,
+   "source_file": "00009.m2ts",
+   "segment_map": "9",
+   "duration": "0:00:43",
+   "display_size": "98.1 MB",
+   "size": 102930432,
+   "file_name": "Eureka Seven Astral Ocean Part 2 Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Eureka Seven Astral Ocean Part 2 Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 16,
+   "source_file": "00010.m2ts",
+   "segment_map": "10",
+   "duration": "0:02:05",
+   "display_size": "284.4 MB",
+   "size": 298291200,
+   "file_name": "Michiko & Hatchin Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Michiko & Hatchin Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 17,
+   "source_file": "00011.m2ts",
+   "segment_map": "11",
+   "duration": "0:01:25",
+   "display_size": "193.1 MB",
+   "size": 202518528,
+   "file_name": "Lupin the Third - The Woman Called Fujiko Mine Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Lupin the Third: The Woman Called Fujiko Mine Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 18,
+   "source_file": "00012.m2ts",
+   "segment_map": "12",
+   "duration": "0:00:35",
+   "display_size": "27.4 MB",
+   "size": 28809216,
+   "file_name": "The Future Diary Trailer.mkv",
+   "resolution": "480p",
+   "item": {
+    "title": "The Future Diary Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 19,
+   "source_file": "00013.m2ts",
+   "segment_map": "13",
+   "duration": "0:02:02",
+   "display_size": "277.8 MB",
+   "size": 291293184,
+   "file_name": "Applesed XIII Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Applesed XIII Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 20,
+   "source_file": "00014.m2ts",
+   "segment_map": "14",
+   "duration": "0:02:27",
+   "display_size": "334.8 MB",
+   "size": 351086592,
+   "file_name": "Wolf Children Trailer.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Wolf Children Trailer",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 21,
+   "source_file": "00015.m2ts",
+   "segment_map": "15",
+   "duration": "0:00:32",
+   "display_size": "73.0 MB",
+   "size": 76548096,
+   "resolution": "1080p"
+  },
+  {
+   "index": 22,
+   "source_file": "00016.m2ts",
+   "segment_map": "16",
+   "duration": "0:00:10",
+   "display_size": "7.9 MB",
+   "size": 8288256,
+   "resolution": "480p"
+  },
+  {
+   "index": 23,
+   "source_file": "00017.m2ts",
+   "segment_map": "17",
+   "duration": "0:00:10",
+   "display_size": "7.9 MB",
+   "size": 8288256,
+   "resolution": "480p"
+  },
+  {
+   "index": 24,
+   "source_file": "00019.m2ts",
+   "segment_map": "19",
+   "duration": "0:29:01",
+   "display_size": "2.0 GB",
+   "size": 2177157120,
+   "file_name": "Interview with director Katsuhiro Otomo.mkv",
+   "resolution": "480p",
+   "item": {
+    "title": "Interview with director Katsuhiro Otomo",
+    "type": "Interview"
+   }
+  },
+  {
+   "index": 25,
+   "source_file": "00020.m2ts",
+   "segment_map": "20",
+   "duration": "0:30:58",
+   "display_size": "4.4 GB",
+   "size": 4751081472,
+   "file_name": "Storyboard Collection.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "Storyboard Collection",
+    "type": "Extra"
+   }
+  },
+  {
+   "index": 26,
+   "source_file": "00021.m2ts",
+   "segment_map": "21",
+   "duration": "0:00:55",
+   "display_size": "125.8 MB",
+   "size": 131997696,
+   "file_name": "US Trailer 2013.mkv",
+   "resolution": "1080p",
+   "item": {
+    "title": "US Trailer 2013",
+    "type": "Trailer"
+   }
+  },
+  {
+   "index": 27,
+   "source_file": "00024.m2ts",
+   "segment_map": "24",
+   "duration": "0:00:10",
+   "display_size": "7.9 MB",
+   "size": 8288256,
+   "resolution": "480p"
+  },
+  {
+   "index": 28,
+   "source_file": "00025.m2ts",
+   "segment_map": "25",
+   "duration": "0:04:02",
+   "display_size": "288.3 MB",
+   "size": 302389248,
+   "resolution": "480p"
+  },
+  {
+   "index": 29,
+   "source_file": "00026.m2ts",
+   "segment_map": "26",
+   "duration": "0:03:13",
+   "display_size": "229.8 MB",
+   "size": 241059840,
+   "resolution": "480p"
+  },
+  {
+   "index": 30,
+   "source_file": "00027.m2ts",
+   "segment_map": "27",
+   "duration": "0:03:25",
+   "display_size": "244.1 MB",
+   "size": 255977472,
+   "resolution": "480p"
+  },
+  {
+   "index": 31,
+   "source_file": "00033.m2ts",
+   "segment_map": "33",
+   "duration": "0:00:10",
+   "display_size": "18.1 MB",
+   "size": 19021824,
+   "resolution": "1080p"
+  },
+  {
+   "index": 32,
+   "source_file": "00034.m2ts",
+   "segment_map": "34",
+   "duration": "0:00:05",
+   "display_size": "5.1 MB",
+   "size": 5351424,
+   "resolution": "1080p"
+  },
+  {
+   "index": 33,
+   "source_file": "00040.m2ts",
+   "segment_map": "40",
+   "duration": "0:00:10",
+   "display_size": "7.0 MB",
+   "size": 7440384,
+   "resolution": "480p"
+  },
+  {
+   "index": 34,
+   "source_file": "00041.m2ts",
+   "segment_map": "41",
+   "duration": "0:00:10",
+   "display_size": "7.1 MB",
+   "size": 7507968,
+   "resolution": "480p"
+  },
+  {
+   "index": 35,
+   "source_file": "00042.m2ts",
+   "segment_map": "42",
+   "duration": "0:00:10",
+   "display_size": "7.0 MB",
+   "size": 7440384,
+   "resolution": "480p"
+  },
+  {
+   "index": 36,
+   "source_file": "00044.m2ts",
+   "segment_map": "44",
+   "duration": "0:00:05",
+   "display_size": "1.8 MB",
+   "size": 1898496,
+   "resolution": "480p"
+  },
+  {
+   "index": 37,
+   "source_file": "00047.m2ts",
+   "segment_map": "47",
+   "duration": "0:00:05",
+   "display_size": "0.6 MB",
+   "size": 681984,
+   "resolution": "1080p"
+  }
+ ]
+}

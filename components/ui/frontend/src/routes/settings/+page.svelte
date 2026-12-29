@@ -705,6 +705,7 @@
 		PREVENT_99: { label: 'Track 99 Protection', description: 'Eject discs with DRM fake-title schemes instead of risking a hang' },
 		ARM_CHECK_UDF: { label: 'Check UDF Filesystem', description: 'Distinguish UDF video discs from data discs' },
 		GET_VIDEO_TITLE: { label: 'Lookup Video Title', description: 'Query metadata services for the movie/series title' },
+		DISCDB_LOOKUP: { label: 'Look Up Discs in TheDiscDB', description: 'Identify a disc by a fingerprint of its contents, and name its episodes. Only the fingerprint is sent' },
 		MINLENGTH: { label: 'Minimum Track Length', description: 'Minimum title length in seconds to rip' },
 		MAXLENGTH: { label: 'Maximum Track Length', description: 'Maximum title length in seconds to rip' },
 		MAINFEATURE: { label: 'Main Feature Only', description: 'Rip only the longest title on the disc' },
@@ -820,7 +821,7 @@
 	const TAB_ARM_GROUPS: Record<string, ArmGroup[]> = {
 		ripping: [
 			{ label: 'Disc Identification', subpanels: [
-				{ keys: ['VIDEOTYPE', 'GET_VIDEO_TITLE', 'ARM_CHECK_UDF', 'MANUAL_WAIT', 'MANUAL_WAIT_TIME', 'DRIVE_READY_TIMEOUT', 'ARM_CHILDREN'] },
+				{ keys: ['VIDEOTYPE', 'GET_VIDEO_TITLE', 'DISCDB_LOOKUP', 'ARM_CHECK_UDF', 'MANUAL_WAIT', 'MANUAL_WAIT_TIME', 'DRIVE_READY_TIMEOUT', 'ARM_CHILDREN'] },
 			]},
 			{ label: 'Track Selection', subpanels: [
 				{ keys: ['MINLENGTH', 'MAXLENGTH', 'MAINFEATURE', 'PREVENT_99', 'ALLOW_DUPLICATES'] },
