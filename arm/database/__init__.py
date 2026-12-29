@@ -259,6 +259,10 @@ class _DB:
             connect_args = engine_kw.pop('connect_args', {})
             connect_args.setdefault('timeout', 30)
             engine_kw['connect_args'] = connect_args
+        else:
+            # A database server closes connections that sit idle (MariaDB
+            # and MySQL after wait_timeout). Replace them before that.
+            engine_kw.setdefault('pool_recycle', 1800)
         self._engine = create_engine(db_uri, **engine_kw)
         if db_uri.startswith('sqlite'):
             # Take full control of SQLite transaction handling.

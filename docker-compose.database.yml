@@ -1,0 +1,41 @@
+# Database server overlay: ARM keeps its data in MariaDB instead of a SQLite file.
+#
+# Use on top of any of the other compose files:
+#   docker compose -f docker-compose.yml -f docker-compose.database.yml up -d
+#
+# Set ARM_DATABASE_PASSWORD in .env first (letters and digits only: it is
+# written into a URL).
+#
+# The first start with this overlay copies an existing SQLite database
+# (the arm-db volume) into MariaDB. The SQLite file is only read and stays
+# where it is, so leaving this overlay out again goes back to it.
+
+services:
+  arm-database:
+    image: mariadb:${MARIADB_VERSION:-lts}
+    container_name: arm-database
+    restart: always
+    environment:
+      - MARIADB_DATABASE=arm
+      - MARIADB_USER=arm
+      - MARIADB_PASSWORD=${ARM_DATABASE_PASSWORD:?Set ARM_DATABASE_PASSWORD in .env}
+      - MARIADB_RANDOM_ROOT_PASSWORD=yes
+      - TZ=${TZ:-Etc/UTC}
+    volumes:
+      - ${ARM_DATABASE_PATH:-arm-database}:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  arm-rippers:
+    environment:
+      - ARM_DATABASE_URL=mysql+pymysql://arm:${ARM_DATABASE_PASSWORD}@arm-database:3306/arm?charset=utf8mb4
+    depends_on:
+      arm-database:
+        condition: service_healthy
+
+volumes:
+  arm-database:
