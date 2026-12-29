@@ -1492,6 +1492,17 @@ def prep_mkv():
         rc = err.returncode
         output = err.stdout.decode("utf-8") if err.stdout else ""
         if rc == UpdateKeyErrorCodes.URL_ERROR:
+            # The beta key's source (forum.makemkv.com) could not be reached.
+            # That says nothing about the key already in settings.conf, so
+            # the job carries on with it. The saved key state is left as the
+            # last real check found it.
+            if _makemkv_key_present():
+                logging.warning(
+                    "Could not fetch the current MakeMKV beta key from "
+                    "forum.makemkv.com. A key is already in settings.conf, "
+                    "so the job continues with it."
+                )
+                return
             logging.error(
                 "Could not fetch MakeMKV beta key from forum.makemkv.com. "
                 "The server may be unreachable. Set MAKEMKV_PERMA_KEY in "
@@ -1505,6 +1516,23 @@ def prep_mkv():
         db.session.commit()
 
         raise UpdateKeyRunTimeError(rc, cmd, output=output)
+
+
+MAKEMKV_SETTINGS_FILE = "/home/arm/.MakeMKV/settings.conf"
+
+
+def _makemkv_key_present() -> bool:
+    """True when settings.conf already holds a MakeMKV key.
+
+    prep_mkv() uses it to tell a failed refresh of the key (its source
+    site being unreachable) from a key that is missing.
+    """
+    try:
+        with open(MAKEMKV_SETTINGS_FILE) as settings:
+            contents = settings.read()
+    except OSError:
+        return False
+    return re.search(r'app_Key\s*=\s*"[A-Z]-.+"', contents) is not None
 
 
 def progress_log(job):
