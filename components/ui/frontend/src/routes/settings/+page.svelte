@@ -17,6 +17,8 @@
 	import { fetchImageCacheStats, clearImageCache, type ImageCacheStats } from '$lib/api/maintenance';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import SystemHealth from '$lib/components/settings/SystemHealth.svelte';
+	import SessionsPanel from '$lib/components/settings/SessionsPanel.svelte';
+	import type { SessionSchema as RipSession } from '$lib/types/api.gen';
 	import PresetEditor from '$lib/components/PresetEditor.svelte';
 	import { fetchTranscoderScheme, fetchTranscoderPresets, createCustomPreset } from '$lib/api/settings';
 	import type { Scheme, Preset, Overrides } from '$lib/types/api.gen';
@@ -167,6 +169,7 @@
 	}
 
 	let activeTab = $state<Tab>(parseHash().tab);
+	let ripSessions = $state<RipSession[]>([]);
 	let pendingPanel = $state<string | null>(parseHash().panel);
 
 	// --- Drives polling store ---
@@ -2399,7 +2402,7 @@
 				{:else}
 					<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 						{#each $drives as drive (drive.drive_id)}
-							<DriveCard {drive} onupdate={() => drives.refresh()} globalDefaults={{
+							<DriveCard {drive} sessions={ripSessions} onupdate={() => drives.refresh()} globalDefaults={{
 								prescan_cache_mb: Number(settings?.arm_config?.PRESCAN_CACHE_MB) || 1,
 								prescan_timeout: Number(settings?.arm_config?.PRESCAN_TIMEOUT) || 300,
 								prescan_retries: Number(settings?.arm_config?.PRESCAN_RETRIES) || 3,
@@ -2408,6 +2411,12 @@
 						{/each}
 					</div>
 				{/if}
+
+				<hr class="my-2 opacity-20" />
+				<SessionsPanel
+					onsessions={(list) => { ripSessions = list; }}
+					ondrivesreset={() => drives.refresh()}
+				/>
 
 				<!-- Maintenance & Diagnostics -->
 				<hr class="my-2 opacity-20" />

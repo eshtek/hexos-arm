@@ -14,6 +14,8 @@ class DriveSchema(BaseModel):
     job_id_previous: int | None = None
     description: str | None = None
     drive_mode: str | None = None
+    session_id: int | None = None
+    session_name: str | None = None
     maker: str | None = None
     model: str | None = None
     serial: str | None = None
@@ -40,6 +42,7 @@ class DriveUpdateRequest(BaseModel):
     description: str | None = None
     uhd_capable: bool | None = None
     drive_mode: str | None = None
+    session_id: int | None = None
     rip_speed: int | None = None
     prescan_cache_mb: int | None = None
     prescan_timeout: int | None = None

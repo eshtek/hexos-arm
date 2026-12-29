@@ -93,6 +93,29 @@ async def _request(
         return None
 
 
+async def request_with_status(
+    method: str, url: str, **kwargs: Any
+) -> tuple[int, Any] | None:
+    """Send a request to the ARM API and keep its status code.
+
+    _request folds an HTTP error into a message string. Routes that hand the
+    ripper's own answer to the dashboard (400 for a bad value, 409 for a name
+    that is taken) need the code as it was. Returns None when ARM is
+    unreachable.
+    """
+    try:
+        resp = await get_client().request(method, url, **kwargs)
+    except (httpx.ConnectError, httpx.TimeoutException, httpx.RemoteProtocolError, httpx.ReadError, RuntimeError, OSError) as exc:
+        log.debug("ARM unreachable (%s %s): %s", method, url, exc)
+        return None
+    if not resp.content:
+        return resp.status_code, {}
+    try:
+        return resp.status_code, resp.json()
+    except ValueError:
+        return resp.status_code, {}
+
+
 async def abandon_job(job_id: int) -> dict[str, Any] | None:
     """Abandon a running job. Returns None if ARM is unreachable."""
     return await _request("POST", f"/api/v1/jobs/{job_id}/abandon")

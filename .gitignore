@@ -15,6 +15,9 @@ downloads/
 eggs/
 .eggs/
 lib/
+# The dashboard's source lives in a folder named lib. Without this, a new
+# file there is ignored and never reaches a commit.
+!components/ui/frontend/src/lib/
 lib64/
 parts/
 sdist/

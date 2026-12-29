@@ -218,6 +218,11 @@ class TestApplyToJob:
         assert sample_job.config.MANUAL_WAIT is True
         assert sample_job.config.AUDIO_FORMAT == "flac"
 
+    def test_lengths_are_handed_to_the_job_config_as_text(self, app_context):
+        """Config keeps MINLENGTH and MAXLENGTH in text columns. Everything else keeps its type."""
+        session = _make_session(kind="movie", overrides={"MINLENGTH": 900, "MAXLENGTH": 7200, "MAINFEATURE": True})
+        assert sessions.config_values(session) == {"MINLENGTH": "900", "MAXLENGTH": "7200", "MAINFEATURE": True}
+
     def test_a_setting_this_version_does_not_know_is_left_out(self, app_context, sample_job):
         session = _make_session(kind="movie")
         session.overrides = json.dumps({"MAINFEATURE": True, "FROM_ANOTHER_VERSION": 1})
@@ -362,7 +367,8 @@ class TestSessionsApi:
         assert client.get('/api/v1/sessions').json() == {"sessions": []}
 
     def test_a_bad_session_is_refused_with_the_reason(self, client):
-        response = client.post('/api/v1/sessions', json={"name": "A", "kind": "music", "overrides": {"MAINFEATURE": True}})
+        response = client.post(
+            '/api/v1/sessions', json={"name": "A", "kind": "music", "overrides": {"MAINFEATURE": True}})
         assert response.status_code == 400
         assert "does not apply to a Music session" in response.json()["error"]
         assert client.get('/api/v1/sessions').json() == {"sessions": []}
@@ -374,7 +380,8 @@ class TestSessionsApi:
         assert client.post('/api/v1/sessions', json={"name": "films", "kind": "movie"}).status_code == 409
         assert client.patch(f'/api/v1/sessions/{second.id}', json={"name": "FILMS"}).status_code == 409
         # Saving a session under its own name is not a clash.
-        assert client.patch(f'/api/v1/sessions/{first.id}', json={"name": "Films", "description": "x"}).status_code == 200
+        same_name = client.patch(f'/api/v1/sessions/{first.id}', json={"name": "Films", "description": "x"})
+        assert same_name.status_code == 200
 
     def test_unknown_session(self, client):
         assert client.patch('/api/v1/sessions/99', json={"name": "x"}).status_code == 404
@@ -471,7 +478,8 @@ class TestMigration:
         command.upgrade(cfg, "x9y0z1a2b3")
         engine = sa.create_engine(f"sqlite:///{db_path}")
         with engine.connect() as conn:
-            conn.execute(sa.text("INSERT INTO job (job_id, title, status, guid) VALUES (7, 'kept', 'success', 'guid-7')"))
+            conn.execute(sa.text(
+                "INSERT INTO job (job_id, title, status, guid) VALUES (7, 'kept', 'success', 'guid-7')"))
             conn.execute(sa.text("INSERT INTO system_drives (drive_id, name, description, mount, drive_mode) "
                                  "VALUES (3, 'Drive', '', '/dev/sr0', 'auto')"))
             conn.commit()

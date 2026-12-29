@@ -29,6 +29,75 @@ function renderDrive(overrides: Partial<Drive> = {}) {
 describe('DriveCard', () => {
 	afterEach(() => cleanup());
 
+	describe('session', () => {
+		const SESSIONS = [
+			{ id: 3, name: 'TV series', kind: 'series', description: '', overrides: {}, drive_count: 0 },
+			{ id: 5, name: 'Films', kind: 'movie', description: '', overrides: {}, drive_count: 0 }
+		];
+
+		function renderWithSessions(overrides: Partial<Drive> = {}, extra: Record<string, unknown> = {}) {
+			return renderComponent(DriveCard, {
+				props: { drive: createDrive(overrides), sessions: SESSIONS, ...extra }
+			});
+		}
+
+		it('shows no picker when there are no sessions', () => {
+			renderDrive();
+			expect(screen.queryByLabelText('Session')).not.toBeInTheDocument();
+		});
+
+		it('starts on Automatic and lists every session', () => {
+			renderWithSessions();
+			const select = screen.getByLabelText('Session') as HTMLSelectElement;
+			expect(select.value).toBe('');
+			expect(Array.from(select.options).map((o) => o.text)).toEqual(['Automatic', 'TV series', 'Films']);
+		});
+
+		it("shows the drive's session", () => {
+			renderWithSessions({ session_id: 5, session_name: 'Films' });
+			expect((screen.getByLabelText('Session') as HTMLSelectElement).value).toBe('5');
+		});
+
+		it('sets the drive to the picked session, and back to Automatic', async () => {
+			const { updateDrive } = await import('$lib/api/drives');
+			vi.mocked(updateDrive).mockClear();
+			const onupdate = vi.fn();
+			renderWithSessions({}, { onupdate });
+			const select = screen.getByLabelText('Session');
+
+			await fireEvent.change(select, { target: { value: '3' } });
+			await vi.waitFor(() => expect(onupdate).toHaveBeenCalledTimes(1));
+			await fireEvent.change(select, { target: { value: '' } });
+			await vi.waitFor(() => expect(onupdate).toHaveBeenCalledTimes(2));
+
+			expect(vi.mocked(updateDrive).mock.calls).toEqual([
+				[1, { session_id: 3 }],
+				[1, { session_id: null }]
+			]);
+		});
+
+		it('goes back to what the drive is set to and says why when the change is refused', async () => {
+			const { updateDrive } = await import('$lib/api/drives');
+			vi.mocked(updateDrive).mockRejectedValueOnce(new Error('Session not found'));
+			renderWithSessions({ session_id: 5, session_name: 'Films' });
+			const select = screen.getByLabelText('Session') as HTMLSelectElement;
+
+			await fireEvent.change(select, { target: { value: '3' } });
+
+			await vi.waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Session not found'));
+			expect(select.value).toBe('5');
+		});
+
+		it('still shows a session that is no longer in the list', () => {
+			renderComponent(DriveCard, {
+				props: { drive: createDrive({ session_id: 9, session_name: 'Old one' }), sessions: [] }
+			});
+			const select = screen.getByLabelText('Session') as HTMLSelectElement;
+			expect(select.value).toBe('9');
+			expect(Array.from(select.options).map((o) => o.text)).toEqual(['Automatic', 'Old one']);
+		});
+	});
+
 	describe('rendering', () => {
 		it('renders drive name, maker/model, capabilities, and action bar', () => {
 			renderDrive();

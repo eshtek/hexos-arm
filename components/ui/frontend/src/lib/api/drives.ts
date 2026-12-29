@@ -19,6 +19,7 @@ export function updateDrive(
 		description?: string;
 		uhd_capable?: boolean;
 		drive_mode?: string;
+		session_id?: number | null;
 		rip_speed?: number | null;
 		prescan_cache_mb?: number | null;
 		prescan_timeout?: number | null;
