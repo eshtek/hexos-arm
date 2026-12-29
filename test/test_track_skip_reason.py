@@ -136,21 +136,9 @@ def test_all_tracks_path_marks_long_tracks_as_process_true(app_context, sample_j
     db.session.add_all([long_track, short1, short2])
     db.session.commit()
 
-    skip_msg_1 = unittest.mock.MagicMock()
-    skip_msg_1.message = ("Title #1 has length of 21 seconds which is less "
-                          "than minimum title length of 600 seconds and was "
-                          "therefore skipped")
-    skip_msg_2 = unittest.mock.MagicMock()
-    skip_msg_2.message = ("Title #2 has length of 60 seconds which is less "
-                          "than minimum title length of 600 seconds and was "
-                          "therefore skipped")
-    del skip_msg_1.code
-    del skip_msg_2.code
-
     with unittest.mock.patch.object(mkv_mod.utils, "get_drive_mode", return_value="auto"), \
          unittest.mock.patch.object(mkv_mod, "get_track_info"), \
-         unittest.mock.patch.object(mkv_mod, "_mark_ripped_from_disk"), \
-         unittest.mock.patch.object(mkv_mod, "run", return_value=iter([skip_msg_1, skip_msg_2])):
+         unittest.mock.patch.object(mkv_mod, "run", return_value=iter([])):
         mkv_mod.makemkv_mkv(sample_job, str(tmp_path))
 
     db.session.refresh(long_track)
@@ -159,9 +147,9 @@ def test_all_tracks_path_marks_long_tracks_as_process_true(app_context, sample_j
     assert long_track.process is True
     assert long_track.skip_reason is None
     assert short1.process is False
-    assert short1.skip_reason == "makemkv_skipped"
+    assert short1.skip_reason == "too_short"
     assert short2.process is False
-    assert short2.skip_reason == "makemkv_skipped"
+    assert short2.skip_reason == "too_short"
 
 
 def test_folder_prescan_auto_disable_sets_too_short(app_context, sample_job):

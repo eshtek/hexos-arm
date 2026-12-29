@@ -66,8 +66,8 @@ class Track(db.Model):
         # arm/api/v1/jobs.py:_track_to_dict treats NULL as True so the
         # disc-review widget can render fresh tracks as rippable until
         # the rip path explicitly sets True/False (process_single_tracks
-        # for manual-mode, the all-tracks loop for auto-mode, or
-        # apply_makemkv_skips for tracks MakeMKV refuses).
+        # for one title at a time, _mark_whole_disc_plan for a whole-disc
+        # rip).
         # If we set False here, fresh-from-prescan tracks would render
         # as 'skip' in the review UI for the entire wait phase.
         self.process = None

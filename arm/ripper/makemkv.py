@@ -116,6 +116,16 @@ class DriveType(enum.Enum):
         return cls.CD
 
 
+SCAN_MINLENGTH = 0
+"""The minimum title length every title scan runs with.
+
+MakeMKV numbers the titles it keeps, so a title's number depends on the
+minimum length of that run. The scan lists every title for review. A rip
+that asks for one title by its scanned number has to run with this same
+value, or the number names a different title.
+"""
+
+
 class MessageID(enum.IntEnum):
     """
     Known MakeMKV Message Codes
@@ -604,7 +614,7 @@ def makemkv_info(job, select=None, index=9999, options=None):
     if not isinstance(options, list):
         raise TypeError(options)
     # 1MB cache size to get info on the specified disc(s)
-    info_options = ["info", "--cache=1"] + options + [f"disc:{index:d}", "--minlength=0"]
+    info_options = ["info", "--cache=1"] + options + [f"disc:{index:d}", f"--minlength={SCAN_MINLENGTH}"]
     wait_time = job.config.MANUAL_WAIT_TIME
     max_processes = cfg.arm_config["MAX_CONCURRENT_MAKEMKVINFO"]
     job.status = JobState.MAKEMKV_THROTTLED.value
@@ -671,6 +681,9 @@ def makemkv_mkv(job, rawpath):
     Parameters:
         job: arm.models.job.Job
         rawpath:
+    Returns:
+        bool: True when the whole disc was ripped in one run and every saved
+        file has been tied to its title. The file names are final then.
     """
     # Get drive mode for the current drive
     mode = utils.get_drive_mode(job.devpath)
@@ -747,8 +760,9 @@ def makemkv_mkv(job, rawpath):
             ))
             raise utils.RipperException("Manual mode: Timed out waiting for user input")
 
-    # if no maximum length, process the whole disc in one command
-    elif int(job.config.MAXLENGTH) > 99998:
+    # With no maximum length, and no title turned off that it would save,
+    # process the whole disc in one command.
+    elif int(job.config.MAXLENGTH) > 99998 and _whole_disc_rip_fits(job):
         cmd = [
             "mkv",
         ]
@@ -761,27 +775,15 @@ def makemkv_mkv(job, rawpath):
             f"--minlength={job.config.MINLENGTH}",
         ]
         logging.info("Process all tracks from disc.")
-        # Optimistically mark all tracks as rip candidates so the UI
-        # doesn't show them as "Skipped" mid-rip; apply_makemkv_skips
-        # below flips back the ones MakeMKV actually filters.
-        for t in job.tracks:
-            t.process = True
-        db.session.commit()
-        skips: list[dict] = []
-        for msg in run(cmd, OutputType.MSG):
-            # Mark tracks ripped in real-time as MakeMKV saves each title.
-            # MSG code 3307 = FILE_ADDED: "File {name} was added as title #{N}"
-            if hasattr(msg, 'code') and int(msg.code) == MessageID.FILE_ADDED:
-                _mark_track_ripped_by_message(job, msg.message)
-            parsed = parse_makemkv_skip_message(getattr(msg, 'message', ''))
-            if parsed:
-                skips.append(parsed)
-        if skips:
-            apply_makemkv_skips(job, skips)
-        # Final sweep: mark any remaining tracks whose files exist on disk
-        _mark_ripped_from_disk(job, rawpath)
+        # Say before the rip which titles it will save, so the UI doesn't
+        # show a title being ripped as skipped, or a skipped one as ripping.
+        _mark_whole_disc_plan(job)
+        collections.deque(run(cmd, OutputType.MSG), maxlen=0)
+        _match_whole_disc_outputs(job, rawpath)
+        return True
     else:
         process_single_tracks(job, rawpath, 'auto')
+    return False
 
 
 def build_title_map(prgc_messages, label_prefix=""):
@@ -953,60 +955,86 @@ def _positional_match_pass(tracks, actual_files, matched_ids, claimed):
     return True
 
 
-def _mark_track_ripped_by_message(job, message):
-    """Mark a track as ripped based on a MakeMKV FILE_ADDED message.
+def _numbered(tracks):
+    """Tracks with a title number, in title order."""
+    numbered = [t for t in tracks if str(t.track_number or '').isdigit()]
+    return sorted(numbered, key=lambda t: int(t.track_number))
 
-    Message format: "File {filename} was added as title #{N}"
-    Matches the filename prefix against track records.
+
+def _whole_disc_rip_keeps(job):
+    """The scanned titles a whole-disc rip saves, in the order it numbers them.
+
+    The rip runs with ``--minlength=MINLENGTH``. MakeMKV drops the shorter
+    titles first and numbers what is left from 0, in the order the scan
+    listed them. So the first title here is saved as ``_t00.mkv``, the
+    second as ``_t01.mkv``, whatever numbers the scan gave them.
     """
-    # Extract filename from message: "File B1_t01.mkv was added as title #2"
-    m = re.match(r'File (.+\.mkv) was added', message)
-    if not m:
-        return
-    filename = m.group(1)
-    # Match by filename prefix (MakeMKV may renumber _tNN)
-    prefix = re.sub(r'_t\d+\.mkv$', '', filename)
-    for track in job.tracks:
-        track_prefix = re.sub(r'_t\d+\.mkv$', '', track.filename or '')
-        if track_prefix == prefix:
-            track.ripped = True
-            track.status = TrackStatus.success.value
-            logging.info("Track %s ripped: %s", track.track_number, filename)
-            try:
-                db.session.commit()
-            except Exception:
-                db.session.rollback()
-            return
-    logging.debug("FILE_ADDED for '%s' did not match any track", filename)
+    minlength = int(job.config.MINLENGTH)
+    return [t for t in _numbered(job.tracks) if (t.length or 0) >= minlength]
 
 
-def _mark_ripped_from_disk(job, rawpath):
-    """Final sweep: mark tracks ripped if their file exists on disk.
+def _whole_disc_rip_fits(job):
+    """Whether a whole-disc rip saves only titles that are wanted.
 
-    Catches any tracks missed by real-time FILE_ADDED detection.
+    It saves every title long enough to keep and can't leave one out. A
+    title turned off in review, or by the main feature setting, has to be
+    ripped around one title at a time.
     """
-    if not os.path.isdir(rawpath):
-        return
-    actual_files = set(os.listdir(rawpath))
-    changed = False
+    return all(t.enabled is not False for t in _whole_disc_rip_keeps(job))
+
+
+def _mark_whole_disc_plan(job):
+    """Mark which scanned titles a whole-disc rip will save and which it skips."""
+    kept = {t.track_id for t in _whole_disc_rip_keeps(job)}
     for track in job.tracks:
-        if track.ripped:
-            continue
-        if track.filename and track.filename in actual_files:
-            track.ripped = True
-            track.status = TrackStatus.success.value
-            changed = True
+        if track.track_id in kept:
+            track.process = True
+            track.skip_reason = None
         else:
-            # Check by prefix match (MakeMKV renumbers output files)
-            prefix = re.sub(r'_t\d+\.mkv$', '', track.filename or '')
-            for f in actual_files:
-                if f.endswith('.mkv') and re.sub(r'_t\d+\.mkv$', '', f) == prefix:
-                    track.ripped = True
-                    track.status = TrackStatus.success.value
-                    changed = True
-                    break
-    if changed:
-        db.session.commit()
+            track.process = False
+            track.skip_reason = SkipReason.too_short.value
+    db.session.commit()
+
+
+def _match_whole_disc_outputs(job, rawpath):
+    """Tie each file a whole-disc rip saved to the scanned title it holds.
+
+    The scan gave every title a file name from its scanned number. Those
+    names are wrong after this rip: see ``_whole_disc_rip_keeps``. Each saved
+    title gets the name of its file. A title that was not saved gets no file
+    name, so nothing later takes another title's file for it. The scanned
+    name is kept in ``orig_filename``.
+    """
+    saved = {}
+    if os.path.isdir(rawpath):
+        for name in os.listdir(rawpath):
+            m = re.search(r'_t(\d+)\.mkv$', name)
+            if m:
+                saved[int(m.group(1))] = name
+
+    kept = _whole_disc_rip_keeps(job)
+    position = {t.track_id: i for i, t in enumerate(kept)}
+    for track in job.tracks:
+        if track.orig_filename is None:
+            track.orig_filename = track.filename
+        index = position.get(track.track_id)
+        if index is None:
+            track.filename = None
+            track.ripped = False
+            continue
+        track.filename = saved.get(index)
+        track.ripped = track.filename is not None
+        if track.ripped:
+            track.status = TrackStatus.success.value
+            logging.info("Title %s was saved as %s", track.track_number, track.filename)
+        else:
+            logging.warning("Title %s was long enough to keep, but MakeMKV did not save it",
+                            track.track_number)
+    for index in sorted(i for i in saved if i >= len(kept)):
+        logging.warning(
+            "MakeMKV saved %s, but only %d scanned titles are long enough to keep. "
+            "The file is left in the raw folder.", saved[index], len(kept))
+    db.session.commit()
 
 
 def _reconcile_filenames(job, rawpath, title_map=None):
@@ -1150,7 +1178,7 @@ def prescan_disc_info(job, timeout=300, cache_mb=1):
     enumeration needed, safe for multi-drive setups.
     """
     cmd = [shutil.which("makemkvcon"), "--robot", "--messages=-stdout",
-           "info", f"--cache={cache_mb}", job.makemkv_source, "--minlength=0"]
+           "info", f"--cache={cache_mb}", job.makemkv_source, f"--minlength={SCAN_MINLENGTH}"]
     select = OutputType.CINFO | OutputType.SINFO | OutputType.TCOUNT | OutputType.TINFO
     yield from _run_with_timeout(cmd, select, timeout=timeout)
 
@@ -1339,16 +1367,20 @@ def makemkv(job):
     rawpath = setup_rawpath(job.build_raw_path())
     logging.info(f"Processing files to: {rawpath}")
 
+    names_are_final = False
     if (job.config.RIPMETHOD in (RipMethod.backup.value, RipMethod.backup_dvd.value)) \
             and job.disctype in ("bluray", "bluray4k"):
         makemkv_backup(job, rawpath)
     elif job.config.RIPMETHOD == RipMethod.mkv.value or job.disctype == "dvd":
-        makemkv_mkv(job, rawpath)
+        names_are_final = makemkv_mkv(job, rawpath) is True
     else:
         logging.info("I'm confused what to do....  Passing on MakeMKV")
 
     job.eject()
-    _reconcile_filenames(job, rawpath)
+    # The reconcile step guesses by name and position. After a whole-disc rip
+    # it would hand a leftover file to a title that was skipped.
+    if not names_are_final:
+        _reconcile_filenames(job, rawpath)
     logging.info(f"Exiting MakeMKV processing with return value of: {rawpath}")
     return rawpath
 
@@ -1373,7 +1405,7 @@ def rip_mainfeature(job, track, rawpath):
         job.makemkv_source,
         track.track_number,
         rawpath,
-        f"--minlength={job.config.MINLENGTH}",
+        f"--minlength={SCAN_MINLENGTH}",
     ]
     logging.info("Ripping main feature")
     collections.deque(run(cmd, OutputType.MSG), maxlen=0)
@@ -1428,8 +1460,11 @@ def process_single_tracks(job, rawpath, mode: str):
                 "mkv",
             ]
             cmd += shlex.split(job.config.MKV_ARGS)
+            # The title is asked for by its scanned number, so this run has
+            # to number titles the way the scan did. MINLENGTH and MAXLENGTH
+            # were already applied above.
             cmd += [
-                f"--minlength={job.config.MINLENGTH}",
+                f"--minlength={SCAN_MINLENGTH}",
                 f"--progress={progress_log(job)}",
                 job.makemkv_source,
                 track.track_number,
@@ -1801,51 +1836,6 @@ class MakeMKVOutputChecker:
         log_func = self.LOG_ONLY_CODES[self.data.code]
         log_func(self.data.message)
         return self.data
-
-
-_MAKEMKV_SKIP_RE = re.compile(
-    r"^Title #(?P<num>\d+) has length of (?P<len>\d+) seconds "
-    r"which is less than minimum title length of (?P<min>\d+) seconds "
-    r"and was therefore skipped$"
-)
-
-
-def parse_makemkv_skip_message(line: str) -> dict | None:
-    """Parse a MakeMKV 'title skipped because too short' stdout line.
-
-    Returns a dict with keys track_number, length, min_length, or None
-    if the line is not a skip message.
-    """
-    line = line.strip()
-    if line.startswith("MakeMKV: "):
-        line = line[len("MakeMKV: "):]
-    m = _MAKEMKV_SKIP_RE.match(line)
-    if not m:
-        return None
-    return {
-        "track_number": m.group("num"),
-        "length": int(m.group("len")),
-        "min_length": int(m.group("min")),
-    }
-
-
-def apply_makemkv_skips(job, skips: list[dict]) -> None:
-    """Apply a batch of parse_makemkv_skip_message results to track records.
-
-    Sets process=False, skip_reason='makemkv_skipped' on each matching
-    track. Tracks not present in the DB are silently ignored.
-    """
-    if not skips:
-        return
-    skip_nums = {s["track_number"] for s in skips}
-    rows = (db.session.query(Track)
-            .filter(Track.job_id == job.job_id,
-                    Track.track_number.in_(skip_nums))
-            .all())
-    for r in rows:
-        r.process = False
-        r.skip_reason = SkipReason.makemkv_skipped.value
-    db.session.commit()
 
 
 def run(options, select):
