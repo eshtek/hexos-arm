@@ -1397,7 +1397,16 @@ def job_dupe_check(job):
         logging.debug(f"Skipping - There are too many results [{len(results)}]")
         return False
 
-    _apply_previous_rip(results[0], job)
+    # TheDiscDB identified this job's disc by its contents. The earlier rip
+    # may only have had the disc's label to go on, so its title is not put
+    # back over that. A title somebody typed in for the earlier rip still is.
+    earlier = results[0]
+    typed_in = earlier.get('title_manual') not in (None, "", "None")
+    if getattr(job, 'disc_match', None) and not typed_in:
+        logging.info("TheDiscDB identified this disc. The earlier rip's title is not reused.")
+        return True
+
+    _apply_previous_rip(earlier, job)
     return True
 
 

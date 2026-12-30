@@ -387,6 +387,18 @@ class TestIdentify:
         assert set(get.call_args.kwargs["headers"]) == {"User-Agent"}
 
 
+class TestDescribe:
+    def test_a_known_disc_is_named_with_its_release_and_disc(self, mounted):
+        _identify(mounted, _answer(200, FALLOUT))
+
+        assert discdb.describe(mounted) == "Fallout (2024), Season One 4K, Season 1, Disc 1"
+
+    def test_a_disc_that_was_not_found_has_nothing_to_say(self, mounted):
+        _identify(mounted, _answer(404))
+
+        assert discdb.describe(mounted) is None
+
+
 class TestIdentifyVideoTitle:
     """Where the lookup sits in the identification of a video disc."""
 
@@ -661,6 +673,13 @@ class TestMainLoop:
         finally:
             main_mod.job = old_job
         return tvdb
+
+    def test_the_job_log_says_what_thediscdb_found(self):
+        with unittest.mock.patch.object(discdb, "describe", return_value="Fallout (2024), Season One 4K"), \
+             unittest.mock.patch.object(main_mod.logging, "info") as info:
+            self._run_main(named=True)
+
+        assert unittest.mock.call("Identified by TheDiscDB: %s", "Fallout (2024), Season One 4K") in info.call_args_list
 
     def test_tvdb_does_not_guess_episodes_thediscdb_already_named(self):
         self._run_main(named=True).assert_not_called()

@@ -371,6 +371,15 @@ def identify(job, updater) -> bool:
         return False
 
 
+def describe(job) -> str | None:
+    """One line saying what TheDiscDB identified the job's disc as. None when it didn't."""
+    match = DiscMatch.from_json(getattr(job, "disc_match", None))
+    if match is None:
+        return None
+    name = f"{match.title} ({match.year})" if match.year else match.title
+    return ", ".join(part for part in (name, match.release, match.disc_name) if part)
+
+
 def _pair(tracks, titles):
     """Match scanned tracks to TheDiscDB's titles: {track: title}.
 

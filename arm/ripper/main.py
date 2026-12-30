@@ -188,6 +188,11 @@ def main():
     # (skip for music — already identified during setup, no label change)
     if job.disctype != "music":
         log_file = logger.setup_job_log(job)
+        # The lookup ran before this job's log was opened. Say here what it found.
+        from arm.services import discdb
+        found = discdb.describe(job)
+        if found:
+            logging.info("Identified by TheDiscDB: %s", found)
     job.status = JobState.IDLE.value
     db.session.commit()
 
