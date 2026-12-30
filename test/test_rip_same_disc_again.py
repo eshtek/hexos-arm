@@ -31,6 +31,7 @@ def earlier_rip(app_context, sample_job):
         old.year = fields.pop('year', '2021')
         old.video_type = fields.pop('video_type', 'unknown')
         old.hasnicetitle = fields.pop('hasnicetitle', False)
+        old.title_manual = fields.pop('title_manual', None)
         assert not fields
         db.session.add(old)
         db.session.commit()
@@ -53,6 +54,36 @@ def test_the_earlier_title_and_year_are_reused(earlier_rip, sample_job):
     assert sample_job.title == 'Akira'
     assert sample_job.year == '2021'
     assert sample_job.hasnicetitle is True
+
+
+@pytest.fixture
+def identified_by_thediscdb(sample_job):
+    """The new job's disc was found in TheDiscDB."""
+    sample_job.title = sample_job.title_auto = 'Akira'
+    sample_job.year = sample_job.year_auto = '1988'
+    sample_job.video_type = 'movie'
+    sample_job.hasnicetitle = True
+    sample_job.disc_match = json.dumps({"title": "Akira", "year": "1988", "titles": []})
+    db.session.commit()
+    return sample_job
+
+
+def test_an_earlier_label_guess_does_not_replace_a_thediscdb_match(earlier_rip, identified_by_thediscdb):
+    """The first rip, before the lookup existed, filed the film under the year the disc was made."""
+    earlier_rip(title='AKIRA_UHD', year='2021', hasnicetitle=False)
+
+    assert job_dupe_check(identified_by_thediscdb) is True
+
+    job = identified_by_thediscdb
+    assert (job.title, job.year, job.video_type, job.hasnicetitle) == ('Akira', '1988', 'movie', True)
+
+
+def test_a_title_typed_in_for_the_earlier_rip_still_wins(earlier_rip, identified_by_thediscdb):
+    earlier_rip(title='Akira (Remaster)', year='1988', hasnicetitle=True, title_manual='Akira (Remaster)')
+
+    job_dupe_check(identified_by_thediscdb)
+
+    assert identified_by_thediscdb.title == 'Akira (Remaster)'
 
 
 def test_an_earlier_rip_with_no_title_or_year_gives_none_of_its_own(earlier_rip, sample_job):
